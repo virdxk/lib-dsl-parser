@@ -2,6 +2,7 @@
 #include <string>
 #include <sstream>
 #include <cstring>
+#include <cstdlib>
 #include <algorithm>
 
 #ifdef _WIN32
@@ -14,6 +15,7 @@
     #include <sys/socket.h>
     #include <netinet/in.h>
     #include <arpa/inet.h>
+    #include <netdb.h>
     #include <unistd.h>
     #define SOCKET int
     #define INVALID_SOCKET -1
@@ -22,9 +24,13 @@
     #define CLOSE_SOCKET close
 #endif
 
-const char* SERVER_HOST = "localhost";
 const int SERVER_PORT = 8888;
 const int BUFFER_SIZE = 4096;
+
+std::string getServerHost() {
+    const char* envHost = std::getenv("SERVER_HOST");
+    return envHost ? std::string(envHost) : "localhost";
+}
 
 class LibraryClient {
 private:
@@ -42,27 +48,35 @@ public:
         }
 #endif
         
-        socket = ::socket(AF_INET, SOCK_STREAM, 0);
+        std::string host = getServerHost();
+        
+        addrinfo hints = {};
+        hints.ai_family = AF_INET;
+        hints.ai_socktype = SOCK_STREAM;
+        
+        addrinfo* result = nullptr;
+        std::string portStr = std::to_string(SERVER_PORT);
+        
+        if (getaddrinfo(host.c_str(), portStr.c_str(), &hints, &result) != 0) {
+            std::cerr << "Failed to resolve host: " << host << std::endl;
+            return false;
+        }
+        
+        socket = ::socket(result->ai_family, result->ai_socktype, result->ai_protocol);
         if (socket == INVALID_SOCKET) {
             std::cerr << "Socket creation failed: " << SOCKET_ERROR_CODE << std::endl;
+            freeaddrinfo(result);
             return false;
         }
         
-        sockaddr_in serverAddr;
-        serverAddr.sin_family = AF_INET;
-        serverAddr.sin_port = htons(SERVER_PORT);
-        
-        if (inet_pton(AF_INET, "127.0.0.1", &serverAddr.sin_addr) <= 0) {
-            std::cerr << "Invalid address" << std::endl;
-            CLOSE_SOCKET(socket);
-            return false;
-        }
-        
-        if (::connect(socket, (sockaddr*)&serverAddr, sizeof(serverAddr)) == SOCKET_ERROR) {
+        if (::connect(socket, result->ai_addr, result->ai_addrlen) == SOCKET_ERROR) {
             std::cerr << "Connection failed: " << SOCKET_ERROR_CODE << std::endl;
             CLOSE_SOCKET(socket);
+            freeaddrinfo(result);
             return false;
         }
+        
+        freeaddrinfo(result);
         
         std::cout << "Connected to server" << std::endl;
         return true;

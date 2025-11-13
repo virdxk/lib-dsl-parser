@@ -5,7 +5,7 @@ import java.net.Socket;
 import java.util.Scanner;
 
 public class LibraryClient {
-    private static final String SERVER_HOST = "localhost";
+    private static final String SERVER_HOST = System.getenv().getOrDefault("SERVER_HOST", "localhost");
     private static final int SERVER_PORT = 8888;
     
     private Socket socket;
