@@ -5,12 +5,12 @@
 void LibraryService::addBook(const std::string& title, int year, const std::string& isbn, 
                              Genre genre, const Author& author) {
     Book book(title, year, isbn, genre, author);
-    books[isbn] = book;
+    books.insert(std::make_pair(isbn, book));
 }
 
 void LibraryService::registerReader(const std::string& fullName, const std::string& email) {
     Reader reader(fullName, email);
-    readers[email] = reader;
+    readers.insert(std::make_pair(email, reader));
 }
 
 void LibraryService::borrowBook(const std::string& isbn, const std::string& readerEmail, 
@@ -19,14 +19,15 @@ void LibraryService::borrowBook(const std::string& isbn, const std::string& read
         throw std::runtime_error("Book with ISBN " + isbn + " not found");
     }
     
-    if (readers.find(readerEmail) == readers.end()) {
+    auto readerIt = readers.find(readerEmail);
+    if (readerIt == readers.end()) {
         throw std::runtime_error("Reader with email " + readerEmail + " not found");
     }
     
     Date borrowDate(borrowDateStr);
     Date returnDueDate(returnDueDateStr);
     
-    std::string readerName = readers[readerEmail].getFullName();
+    std::string readerName = readerIt->second.getFullName();
     BorrowRecord record(isbn, readerName, borrowDate, returnDueDate);
     
     borrowRecords[isbn].push_back(record);
@@ -38,7 +39,12 @@ void LibraryService::returnBook(const std::string& isbn, const std::string& read
         throw std::runtime_error("No borrow records found for ISBN " + isbn);
     }
     
-    std::string readerName = readers[readerEmail].getFullName();
+    auto readerIt = readers.find(readerEmail);
+    if (readerIt == readers.end()) {
+        throw std::runtime_error("Reader with email " + readerEmail + " not found");
+    }
+    
+    std::string readerName = readerIt->second.getFullName();
     Date returnDate(returnDateStr);
     
     std::vector<BorrowRecord>& records = borrowRecords[isbn];
