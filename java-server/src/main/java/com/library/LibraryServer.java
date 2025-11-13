@@ -35,7 +35,7 @@ public class LibraryServer {
             
             // Получение ссылки на объект
             org.omg.CORBA.Object ref = rootpoa.servant_to_reference(libraryService);
-            LibraryService href = LibraryServiceHelper.narrow(ref);
+            Library.LibraryService href = Library.LibraryServiceHelper.narrow(ref);
             
             // Получение IOR строки
             String ior = orb.object_to_string(href);
@@ -43,8 +43,10 @@ public class LibraryServer {
             System.out.println("IOR: " + ior);
             
             // Сохранение IOR в файл
-            try (FileWriter file = new FileWriter("LibraryService.ior")) {
+            try {
+                FileWriter file = new FileWriter("LibraryService.ior");
                 file.write(ior);
+                file.close();
                 System.out.println("IOR written to LibraryService.ior");
             } catch (IOException e) {
                 System.err.println("Error writing IOR file: " + e.getMessage());

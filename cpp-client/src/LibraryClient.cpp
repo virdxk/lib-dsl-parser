@@ -96,7 +96,7 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
         } else if (cmd == "GET_BOOK") {
             if (parts.size() != 1) {
                 return "ERROR|Invalid GET_BOOK format";
-            }
+        }
             Library::Book_var book = service->getBook(parts[0].c_str());
             std::ostringstream result;
             std::string genreStr;
@@ -118,7 +118,7 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
         } else if (cmd == "GET_READER") {
             if (parts.size() != 1) {
                 return "ERROR|Invalid GET_READER format";
-            }
+        }
             Library::Reader_var reader = service->getReader(parts[0].c_str());
             std::ostringstream result;
             result << "OK|" << reader->fullName << "|" << reader->email;
@@ -142,7 +142,7 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
                     case Library::MYSTERY: genreStr = "MYSTERY"; break;
                     case Library::ROMANCE: genreStr = "ROMANCE"; break;
                     default: genreStr = "OTHER"; break;
-                }
+        }
                 result << books[i].title << "|" << books[i].year << "|" << books[i].isbn << "|"
                        << genreStr << "|" << books[i].author.fullName
                        << "|" << books[i].author.country << ";";
@@ -153,7 +153,7 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
             Library::ReaderSeq_var readers = service->getAllReaders();
             if (readers->length() == 0) {
                 return "OK|No readers";
-            }
+        }
             std::ostringstream result;
             result << "OK|";
             for (CORBA::ULong i = 0; i < readers->length(); ++i) {
@@ -182,47 +182,47 @@ int main(int argc, char** argv) {
             std::cerr << "Error: Could not read IOR from LibraryService.ior" << std::endl;
             std::cerr << "Make sure the server is running and IOR file exists" << std::endl;
             return 1;
-        }
+    }
         
         // Получение ссылки на объект
         CORBA::Object_var obj = orb->string_to_object(ior.c_str());
         Library::LibraryService_var service = Library::LibraryService::_narrow(obj);
-        
+    
         if (CORBA::is_nil(service)) {
             std::cerr << "Error: Could not narrow object reference" << std::endl;
-            return 1;
-        }
-        
+        return 1;
+    }
+    
         std::cout << "Connected to Library Server via CORBA" << std::endl;
-        std::cout << "Library Client - Enter commands:" << std::endl;
-        std::cout << "1. ADD_BOOK|title|year|isbn|genre|authorName|authorCountry" << std::endl;
-        std::cout << "2. REGISTER_READER|fullName|email" << std::endl;
-        std::cout << "3. BORROW|isbn|readerEmail|borrowDate|returnDueDate" << std::endl;
-        std::cout << "4. RETURN|isbn|readerEmail|returnDate" << std::endl;
-        std::cout << "5. LIST_OVERDUE" << std::endl;
-        std::cout << "6. GET_BOOK|isbn" << std::endl;
-        std::cout << "7. GET_READER|email" << std::endl;
+    std::cout << "Library Client - Enter commands:" << std::endl;
+    std::cout << "1. ADD_BOOK|title|year|isbn|genre|authorName|authorCountry" << std::endl;
+    std::cout << "2. REGISTER_READER|fullName|email" << std::endl;
+    std::cout << "3. BORROW|isbn|readerEmail|borrowDate|returnDueDate" << std::endl;
+    std::cout << "4. RETURN|isbn|readerEmail|returnDate" << std::endl;
+    std::cout << "5. LIST_OVERDUE" << std::endl;
+    std::cout << "6. GET_BOOK|isbn" << std::endl;
+    std::cout << "7. GET_READER|email" << std::endl;
         std::cout << "8. LIST_BOOKS" << std::endl;
         std::cout << "9. LIST_READERS" << std::endl;
-        std::cout << "Type 'exit' to quit" << std::endl;
+    std::cout << "Type 'exit' to quit" << std::endl;
+    
+    std::string input;
+    while (true) {
+        std::cout << "> ";
+        std::getline(std::cin, input);
         
-        std::string input;
-        while (true) {
-            std::cout << "> ";
-            std::getline(std::cin, input);
-            
-            if (input == "exit" || input == "quit") {
-                break;
-            }
-            
-            if (input.empty()) {
-                continue;
-            }
-            
-            std::string response = processCommand(input, service);
-            std::cout << "Server: " << response << std::endl;
+        if (input == "exit" || input == "quit") {
+            break;
         }
         
+        if (input.empty()) {
+            continue;
+        }
+        
+            std::string response = processCommand(input, service);
+        std::cout << "Server: " << response << std::endl;
+    }
+    
         orb->destroy();
         
     } catch (const CORBA::Exception& e) {

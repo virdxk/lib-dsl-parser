@@ -6,17 +6,13 @@ import org.omg.PortableServer.POA;
 import org.omg.PortableServer.POAPackage.ServantNotActive;
 import org.omg.PortableServer.POAPackage.WrongPolicy;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
-public class LibraryServiceImpl extends LibraryServicePOA {
-    private Map<String, Book> books = new ConcurrentHashMap<>();
-    private Map<String, Reader> readers = new ConcurrentHashMap<>();
-    private Map<String, List<BorrowRecord>> borrowRecords = new ConcurrentHashMap<>();
-    private DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+public class LibraryServiceImpl extends Library.LibraryServicePOA {
+    private Map<String, Library.Book> books = new ConcurrentHashMap<String, Library.Book>();
+    private Map<String, Library.Reader> readers = new ConcurrentHashMap<String, Library.Reader>();
+    private Map<String, List<Library.BorrowRecord>> borrowRecords = new ConcurrentHashMap<String, List<Library.BorrowRecord>>();
     private ORB orb;
 
     public void setORB(ORB orb) {
@@ -24,28 +20,36 @@ public class LibraryServiceImpl extends LibraryServicePOA {
     }
 
     @Override
-    public void addBook(Book book) throws LibraryException {
+    public void addBook(Library.Book book) throws Library.LibraryException {
         try {
             if (books.containsKey(book.isbn)) {
-                throw new LibraryException("Book with ISBN " + book.isbn + " already exists");
+                Library.LibraryException ex = new Library.LibraryException();
+                ex.message = "Book with ISBN " + book.isbn + " already exists";
+                throw ex;
             }
             books.put(book.isbn, book);
+        } catch (Library.LibraryException e) {
+            throw e;
         } catch (Exception e) {
-            LibraryException ex = new LibraryException();
+            Library.LibraryException ex = new Library.LibraryException();
             ex.message = e.getMessage();
             throw ex;
         }
     }
 
     @Override
-    public void registerReader(Reader reader) throws LibraryException {
+    public void registerReader(Library.Reader reader) throws Library.LibraryException {
         try {
             if (readers.containsKey(reader.email)) {
-                throw new LibraryException("Reader with email " + reader.email + " already exists");
+                Library.LibraryException ex = new Library.LibraryException();
+                ex.message = "Reader with email " + reader.email + " already exists";
+                throw ex;
             }
             readers.put(reader.email, reader);
+        } catch (Library.LibraryException e) {
+            throw e;
         } catch (Exception e) {
-            LibraryException ex = new LibraryException();
+            Library.LibraryException ex = new Library.LibraryException();
             ex.message = e.getMessage();
             throw ex;
         }
@@ -53,138 +57,167 @@ public class LibraryServiceImpl extends LibraryServicePOA {
 
     @Override
     public void borrowBook(String isbn, String readerEmail, String borrowDateStr, String returnDueDateStr) 
-            throws LibraryException {
+            throws Library.LibraryException {
         try {
             if (!books.containsKey(isbn)) {
-                throw new LibraryException("Book with ISBN " + isbn + " not found");
+                Library.LibraryException ex = new Library.LibraryException();
+                ex.message = "Book with ISBN " + isbn + " not found";
+                throw ex;
             }
             
             if (!readers.containsKey(readerEmail)) {
-                throw new LibraryException("Reader with email " + readerEmail + " not found");
+                Library.LibraryException ex = new Library.LibraryException();
+                ex.message = "Reader with email " + readerEmail + " not found";
+                throw ex;
             }
             
-            LocalDate borrowDate = LocalDate.parse(borrowDateStr, dateFormatter);
-            LocalDate returnDueDate = LocalDate.parse(returnDueDateStr, dateFormatter);
-            
             String readerName = readers.get(readerEmail).fullName;
-            BorrowRecord record = new BorrowRecord();
+            Library.BorrowRecord record = new Library.BorrowRecord();
             record.isbn = isbn;
             record.readerName = readerName;
             record.borrowDate = borrowDateStr;
             record.returnDueDate = returnDueDateStr;
             record.returnDate = "";
             
-            borrowRecords.computeIfAbsent(isbn, k -> new ArrayList<>()).add(record);
+            if (!borrowRecords.containsKey(isbn)) {
+                borrowRecords.put(isbn, new ArrayList<Library.BorrowRecord>());
+            }
+            borrowRecords.get(isbn).add(record);
+        } catch (Library.LibraryException e) {
+            throw e;
         } catch (Exception e) {
-            LibraryException ex = new LibraryException();
+            Library.LibraryException ex = new Library.LibraryException();
             ex.message = e.getMessage();
             throw ex;
         }
     }
 
     @Override
-    public void returnBook(String isbn, String readerEmail, String returnDateStr) throws LibraryException {
+    public void returnBook(String isbn, String readerEmail, String returnDateStr) throws Library.LibraryException {
         try {
             if (!borrowRecords.containsKey(isbn)) {
-                throw new LibraryException("No borrow records found for ISBN " + isbn);
+                Library.LibraryException ex = new Library.LibraryException();
+                ex.message = "No borrow records found for ISBN " + isbn;
+                throw ex;
+            }
+            
+            if (!readers.containsKey(readerEmail)) {
+                Library.LibraryException ex = new Library.LibraryException();
+                ex.message = "Reader with email " + readerEmail + " not found";
+                throw ex;
             }
             
             String readerName = readers.get(readerEmail).fullName;
             
-            List<BorrowRecord> records = borrowRecords.get(isbn);
-            for (BorrowRecord record : records) {
-                if (record.readerName.equals(readerName) && 
+            List<Library.BorrowRecord> records = borrowRecords.get(isbn);
+            for (Library.BorrowRecord record : records) {
+                if (record.readerName != null && record.readerName.equals(readerName) && 
                     (record.returnDate == null || record.returnDate.isEmpty())) {
                     record.returnDate = returnDateStr;
                     return;
                 }
             }
             
-            throw new LibraryException("No active borrow record found");
+            Library.LibraryException ex = new Library.LibraryException();
+            ex.message = "No active borrow record found";
+            throw ex;
+        } catch (Library.LibraryException e) {
+            throw e;
         } catch (Exception e) {
-            LibraryException ex = new LibraryException();
+            Library.LibraryException ex = new Library.LibraryException();
             ex.message = e.getMessage();
             throw ex;
         }
     }
 
     @Override
-    public BorrowRecord[] getOverdueRecords() throws LibraryException {
+    public Library.BorrowRecord[] getOverdueRecords() throws Library.LibraryException {
         try {
-            LocalDate today = LocalDate.now();
-            List<BorrowRecord> overdue = borrowRecords.values().stream()
-                    .flatMap(List::stream)
-                    .filter(record -> {
-                        if (record.returnDate == null || record.returnDate.isEmpty()) {
-                            try {
-                                LocalDate dueDate = LocalDate.parse(record.returnDueDate, dateFormatter);
-                                return today.isAfter(dueDate);
-                            } catch (Exception e) {
-                                return false;
-                            }
-                        }
-                        return false;
-                    })
-                    .collect(Collectors.toList());
+            // Получаем сегодняшнюю дату в формате yyyy-MM-dd
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            int year = cal.get(java.util.Calendar.YEAR);
+            int month = cal.get(java.util.Calendar.MONTH) + 1; // Calendar.MONTH начинается с 0
+            int day = cal.get(java.util.Calendar.DAY_OF_MONTH);
+            String today = String.format("%04d-%02d-%02d", year, month, day);
             
-            return overdue.toArray(new BorrowRecord[0]);
+            List<Library.BorrowRecord> overdue = new ArrayList<Library.BorrowRecord>();
+            for (List<Library.BorrowRecord> recordList : borrowRecords.values()) {
+                for (Library.BorrowRecord record : recordList) {
+                    if ((record.returnDate == null || record.returnDate.isEmpty()) &&
+                        record.returnDueDate != null && !record.returnDueDate.isEmpty()) {
+                        // Строковое сравнение дат в формате yyyy-MM-dd работает корректно
+                        if (record.returnDueDate.compareTo(today) < 0) {
+                            overdue.add(record);
+                        }
+                    }
+                }
+            }
+            
+            return overdue.toArray(new Library.BorrowRecord[0]);
         } catch (Exception e) {
-            LibraryException ex = new LibraryException();
+            Library.LibraryException ex = new Library.LibraryException();
             ex.message = e.getMessage();
             throw ex;
         }
     }
 
     @Override
-    public Book getBook(String isbn) throws LibraryException {
+    public Library.Book getBook(String isbn) throws Library.LibraryException {
         try {
-            Book book = books.get(isbn);
+            Library.Book book = books.get(isbn);
             if (book == null) {
-                throw new LibraryException("Book not found: " + isbn);
+                Library.LibraryException ex = new Library.LibraryException();
+                ex.message = "Book not found: " + isbn;
+                throw ex;
             }
             return book;
+        } catch (Library.LibraryException e) {
+            throw e;
         } catch (Exception e) {
-            LibraryException ex = new LibraryException();
+            Library.LibraryException ex = new Library.LibraryException();
             ex.message = e.getMessage();
             throw ex;
         }
     }
 
     @Override
-    public Reader getReader(String email) throws LibraryException {
+    public Library.Reader getReader(String email) throws Library.LibraryException {
         try {
-            Reader reader = readers.get(email);
+            Library.Reader reader = readers.get(email);
             if (reader == null) {
-                throw new LibraryException("Reader not found: " + email);
+                Library.LibraryException ex = new Library.LibraryException();
+                ex.message = "Reader not found: " + email;
+                throw ex;
             }
             return reader;
+        } catch (Library.LibraryException e) {
+            throw e;
         } catch (Exception e) {
-            LibraryException ex = new LibraryException();
+            Library.LibraryException ex = new Library.LibraryException();
             ex.message = e.getMessage();
             throw ex;
         }
     }
 
     @Override
-    public Book[] getAllBooks() throws LibraryException {
+    public Library.Book[] getAllBooks() throws Library.LibraryException {
         try {
-            return books.values().toArray(new Book[0]);
+            return books.values().toArray(new Library.Book[0]);
         } catch (Exception e) {
-            LibraryException ex = new LibraryException();
+            Library.LibraryException ex = new Library.LibraryException();
             ex.message = e.getMessage();
             throw ex;
         }
     }
 
     @Override
-    public Reader[] getAllReaders() throws LibraryException {
+    public Library.Reader[] getAllReaders() throws Library.LibraryException {
         try {
-            return readers.values().toArray(new Reader[0]);
+            return readers.values().toArray(new Library.Reader[0]);
         } catch (Exception e) {
-            LibraryException ex = new LibraryException();
+            Library.LibraryException ex = new Library.LibraryException();
             ex.message = e.getMessage();
             throw ex;
         }
     }
 }
-

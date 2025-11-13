@@ -11,9 +11,9 @@ import java.util.Properties;
 import java.util.Scanner;
 
 public class LibraryClient {
-    private static LibraryService libraryService;
+    private static Library.LibraryService libraryService;
     private static ORB orb;
-
+    
     public static void main(String[] args) {
         try {
             // Инициализация ORB
@@ -33,7 +33,7 @@ public class LibraryClient {
             
             // Получение ссылки на объект
             org.omg.CORBA.Object obj = orb.string_to_object(ior);
-            libraryService = LibraryServiceHelper.narrow(obj);
+            libraryService = Library.LibraryServiceHelper.narrow(obj);
             
             if (libraryService == null) {
                 System.err.println("Error: Could not narrow object reference");
@@ -68,7 +68,7 @@ public class LibraryClient {
                 
                 try {
                     String response = processCommand(input);
-                    System.out.println("Server: " + response);
+                System.out.println("Server: " + response);
                 } catch (Exception e) {
                     System.err.println("Error: " + e.getMessage());
                     e.printStackTrace();
@@ -92,7 +92,7 @@ public class LibraryClient {
         }
     }
     
-    private static String processCommand(String command) throws LibraryException {
+    private static String processCommand(String command) throws Library.LibraryException {
         String[] parts = command.split("\\|");
         if (parts.length == 0) {
             return "ERROR|Invalid command format";
@@ -106,12 +106,12 @@ public class LibraryClient {
                     if (parts.length != 7) {
                         return "ERROR|Invalid ADD_BOOK format. Expected: ADD_BOOK|title|year|isbn|genre|authorName|authorCountry";
                     }
-                    Book book = new Book();
+                    Library.Book book = new Library.Book();
                     book.title = parts[1];
                     book.year = Integer.parseInt(parts[2]);
                     book.isbn = parts[3];
-                    book.genre = Genre.from_string(parts[4].toUpperCase());
-                    book.author = new Author();
+                    book.genre = parseGenre(parts[4].toUpperCase());
+                    book.author = new Library.Author();
                     book.author.fullName = parts[5];
                     book.author.country = parts[6];
                     libraryService.addBook(book);
@@ -121,7 +121,7 @@ public class LibraryClient {
                     if (parts.length != 3) {
                         return "ERROR|Invalid REGISTER_READER format";
                     }
-                    Reader reader = new Reader();
+                    Library.Reader reader = new Library.Reader();
                     reader.fullName = parts[1];
                     reader.email = parts[2];
                     libraryService.registerReader(reader);
@@ -142,12 +142,12 @@ public class LibraryClient {
                     return "OK|Book returned: " + parts[1];
                     
                 case "LIST_OVERDUE":
-                    BorrowRecord[] overdue = libraryService.getOverdueRecords();
+                    Library.BorrowRecord[] overdue = libraryService.getOverdueRecords();
                     if (overdue.length == 0) {
                         return "OK|No overdue records";
                     }
                     StringBuilder result = new StringBuilder("OK|");
-                    for (BorrowRecord record : overdue) {
+                    for (Library.BorrowRecord record : overdue) {
                         result.append(record.isbn).append("|")
                               .append(record.readerName).append("|")
                               .append(record.borrowDate).append("|")
@@ -159,7 +159,7 @@ public class LibraryClient {
                     if (parts.length != 2) {
                         return "ERROR|Invalid GET_BOOK format";
                     }
-                    Book b = libraryService.getBook(parts[1]);
+                    Library.Book b = libraryService.getBook(parts[1]);
                     return "OK|" + b.title + "|" + b.year + "|" + b.isbn + "|" + 
                            b.genre.toString() + "|" + b.author.fullName + "|" + b.author.country;
                     
@@ -167,16 +167,16 @@ public class LibraryClient {
                     if (parts.length != 2) {
                         return "ERROR|Invalid GET_READER format";
                     }
-                    Reader r = libraryService.getReader(parts[1]);
+                    Library.Reader r = libraryService.getReader(parts[1]);
                     return "OK|" + r.fullName + "|" + r.email;
                     
                 case "LIST_BOOKS":
-                    Book[] books = libraryService.getAllBooks();
+                    Library.Book[] books = libraryService.getAllBooks();
                     if (books.length == 0) {
                         return "OK|No books";
                     }
                     StringBuilder booksResult = new StringBuilder("OK|");
-                    for (Book bk : books) {
+                    for (Library.Book bk : books) {
                         booksResult.append(bk.title).append("|")
                                    .append(bk.year).append("|")
                                    .append(bk.isbn).append("|")
@@ -187,12 +187,12 @@ public class LibraryClient {
                     return booksResult.toString();
                     
                 case "LIST_READERS":
-                    Reader[] readers = libraryService.getAllReaders();
+                    Library.Reader[] readers = libraryService.getAllReaders();
                     if (readers.length == 0) {
                         return "OK|No readers";
                     }
                     StringBuilder readersResult = new StringBuilder("OK|");
-                    for (Reader rd : readers) {
+                    for (Library.Reader rd : readers) {
                         readersResult.append(rd.fullName).append("|")
                                      .append(rd.email).append(";");
                     }
@@ -200,9 +200,29 @@ public class LibraryClient {
                     
                 default:
                     return "ERROR|Unknown command: " + cmd;
-            }
-        } catch (LibraryException e) {
+        }
+        } catch (Library.LibraryException e) {
             return "ERROR|" + e.message;
+}
+    }
+    
+    private static Library.Genre parseGenre(String genreStr) {
+        if ("FICTION".equals(genreStr)) {
+            return Library.Genre.FICTION;
+        } else if ("SCIENCE".equals(genreStr)) {
+            return Library.Genre.SCIENCE;
+        } else if ("HISTORY".equals(genreStr)) {
+            return Library.Genre.HISTORY;
+        } else if ("BIOGRAPHY".equals(genreStr)) {
+            return Library.Genre.BIOGRAPHY;
+        } else if ("FANTASY".equals(genreStr)) {
+            return Library.Genre.FANTASY;
+        } else if ("MYSTERY".equals(genreStr)) {
+            return Library.Genre.MYSTERY;
+        } else if ("ROMANCE".equals(genreStr)) {
+            return Library.Genre.ROMANCE;
+        } else {
+            return Library.Genre.OTHER;
         }
     }
 }

@@ -89,15 +89,53 @@ lib-dsl-parser/
 ## Требования
 
 ### Java
-- Java 8-10 (с встроенной поддержкой CORBA) или Java 11+ с альтернативной реализацией
+- **Java 8-10** (с встроенной поддержкой CORBA) - требуется для работы с CORBA
 - Maven 3.6 или выше
-- Компилятор `idlj` (входит в JDK до версии 11)
+- Компилятор `idlj` (входит в JDK 8-10)
+
+**⚠️ Важно:** В Java 11+ CORBA был удален из JDK. Для работы с CORBA необходимо использовать JDK 8-10.
+
+**Если у вас Java 11+:**
+- **Быстрая установка (macOS):** `./install-jdk8.sh`
+- **Переключение на JDK 8:** `source switch-to-jdk8.sh`
+- **Подробные инструкции:** см. [CORBA_SETUP.md](CORBA_SETUP.md)
+- Или используйте альтернативную реализацию CORBA
+- Или переключитесь на другую технологию (gRPC, REST API)
 
 ### C++
 - C++11 или выше
 - CMake 3.10 или выше
 - Компилятор с поддержкой C++11 (GCC, Clang, MSVC)
 - **omniORB4** библиотека и компилятор `omniidl`
+
+### Установка зависимостей
+
+#### macOS
+```bash
+# Установка omniORB
+brew install omniorb
+
+# Проверка установки
+omniidl --version
+```
+
+#### Ubuntu/Debian
+```bash
+# Установка omniORB
+sudo apt-get update
+sudo apt-get install libomniorb4-dev omniorb-idl
+
+# Проверка установки
+omniidl --version
+```
+
+#### Windows
+- Скачайте omniORB с официального сайта: http://omniorb.sourceforge.net/
+- Установите и добавьте в PATH
+
+**Для Java CORBA:**
+- См. подробные инструкции в [CORBA_SETUP.md](CORBA_SETUP.md)
+- Требуется JDK 8-10 для работы с `idlj`
 
 ## Протокол взаимодействия
 
@@ -215,19 +253,45 @@ LIST_READERS
 
 ## Запуск
 
+### Быстрый запуск
+
+Используйте скрипт `start.sh` для запуска компонентов:
+
+```bash
+# Запуск сервера
+./start.sh java-server
+
+# Запуск клиента
+./start.sh java-client
+
+# Запуск C++ сервера
+./start.sh cpp-server
+
+# Запуск C++ клиента
+./start.sh cpp-client
+```
+
+**Примечание:** Если у вас Java 11+, сначала установите JDK 8:
+```bash
+./install-jdk8.sh  # или: brew install --cask temurin@8
+source switch-to-jdk8.sh
+```
+
 ### Java сервер
 
-1. Перейдите в директорию `java-server`:
+1. Убедитесь, что установлен JDK 8-10 (см. [CORBA_SETUP.md](CORBA_SETUP.md))
+
+2. Перейдите в директорию `java-server`:
 ```bash
 cd java-server
 ```
 
-2. Скомпилируйте проект:
+3. Скомпилируйте проект:
 ```bash
 mvn clean compile
 ```
 
-3. Запустите сервер:
+4. Запустите сервер:
 ```bash
 mvn exec:java -Dexec.mainClass="com.library.LibraryServer"
 ```
@@ -240,17 +304,25 @@ java -jar target/library-server-1.0-SNAPSHOT.jar
 
 ### Java клиент
 
-1. Перейдите в директорию `java-client`:
+1. Убедитесь, что установлен JDK 8-10 и сервер запущен
+
+2. Перейдите в директорию `java-client`:
 ```bash
 cd java-client
 ```
 
-2. Скомпилируйте проект:
+3. Убедитесь, что файл `LibraryService.ior` существует (он создается сервером):
+```bash
+# Если сервер запущен в другой директории, скопируйте IOR файл
+cp ../java-server/LibraryService.ior .
+```
+
+4. Скомпилируйте проект:
 ```bash
 mvn clean compile
 ```
 
-3. Запустите клиент:
+5. Запустите клиент:
 ```bash
 mvn exec:java -Dexec.mainClass="com.library.LibraryClient"
 ```

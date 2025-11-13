@@ -13,8 +13,8 @@
     <description>Library management client</description>
     
     <properties>
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <idl.dir>${project.basedir}/../idl</idl.dir>
         <generated.dir>${project.build.directory}/generated-sources/idl</generated.dir>
@@ -27,8 +27,8 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.8.1</version>
                 <configuration>
-                    <source>11</source>
-                    <target>11</target>
+                    <source>1.8</source>
+                    <target>1.8</target>
                     <compilerArgs>
                         <arg>-Xlint:deprecation</arg>
                     </compilerArgs>
@@ -40,19 +40,27 @@
                 <version>3.1.0</version>
                 <executions>
                     <execution>
+                        <id>check-idlj</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>sh</executable>
+                            <commandlineArgs>-c "command -v idlj &gt;/dev/null 2&gt;&amp;1 || (echo '[WARNING] idlj not found. Please install JDK 8-10 or see CORBA_SETUP.md'; exit 0)"</commandlineArgs>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>generate-idl</id>
                         <phase>generate-sources</phase>
                         <goals>
                             <goal>exec</goal>
                         </goals>
                         <configuration>
-                            <executable>idlj</executable>
-                            <arguments>
-                                <argument>-fall</argument>
-                                <argument>-td</argument>
-                                <argument>${generated.dir}</argument>
-                                <argument>${idl.dir}/Library.idl</argument>
-                            </arguments>
+                            <executable>sh</executable>
+                            <commandlineArgs>-c "if command -v idlj &gt;/dev/null 2&gt;&amp;1; then mkdir -p ${generated.dir} &amp;&amp; idlj -fall -td ${generated.dir} ${idl.dir}/Library.idl; else echo '[ERROR] idlj not found. Cannot generate CORBA classes. Please install JDK 8-10. See CORBA_SETUP.md for instructions.'; exit 1; fi"</commandlineArgs>
+                            <skip>false</skip>
+                            <workingDirectory>${project.basedir}</workingDirectory>
                         </configuration>
                     </execution>
                 </executions>

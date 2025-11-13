@@ -28,14 +28,44 @@ trap cleanup SIGINT SIGTERM EXIT
 # Запускаем сервер в фоне
 echo "Starting C++ server..."
 cd cpp-server
-make -q > /dev/null 2>&1 || make
+
+# Используем CMake для сборки с CORBA
+if [ ! -d "build" ]; then
+    mkdir -p build
+fi
+
+cd build
+if [ ! -f "Makefile" ]; then
+    echo "Configuring CMake..."
+    cmake .. > /dev/null 2>&1 || {
+        echo "ERROR: CMake configuration failed. Make sure omniORB4 is installed."
+        echo "On macOS: brew install omniorb"
+        echo "On Ubuntu: sudo apt-get install libomniorb4-dev"
+        exit 1
+    }
+fi
+
+echo "Building server..."
+make > /dev/null 2>&1 || {
+    echo "ERROR: Build failed. Make sure omniORB4 is installed."
+    exit 1
+}
+
+cd ..
 ./build/library_server > /tmp/library_server_cpp.log 2>&1 &
 SERVER_PID=$!
 cd ..
 
-# Ждем, пока сервер запустится
-echo "Waiting for server to start..."
-sleep 3
+# Ждем, пока сервер запустится и создаст IOR файл
+echo "Waiting for server to start and create IOR file..."
+sleep 5
+
+# Проверяем наличие IOR файла
+if [ ! -f "cpp-server/LibraryService.ior" ]; then
+    echo "WARNING: IOR file not found. Server may not be running correctly."
+    echo "Checking server log..."
+    cat /tmp/library_server_cpp.log | tail -20
+fi
 
 # Проверяем, что сервер запустился
 if ! kill -0 $SERVER_PID 2>/dev/null; then
@@ -73,8 +103,35 @@ echo ""
 
 # Запускаем клиент с тестовыми данными
 cd cpp-client
-make -q > /dev/null 2>&1 || make
+
+# Копируем IOR файл в директорию клиента, если он существует
+if [ -f "../cpp-server/LibraryService.ior" ]; then
+    cp ../cpp-server/LibraryService.ior . 2>/dev/null || true
+fi
+
+# Используем CMake для сборки с CORBA
+if [ ! -d "build" ]; then
+    mkdir -p build
+fi
+
+cd build
+if [ ! -f "Makefile" ]; then
+    echo "Configuring CMake for client..."
+    cmake .. > /dev/null 2>&1 || {
+        echo "ERROR: CMake configuration failed for client."
+        exit 1
+    }
+fi
+
+echo "Building client..."
+make > /dev/null 2>&1 || {
+    echo "ERROR: Client build failed."
+    exit 1
+}
+
+cd ..
 echo "$TEST_INPUT" | ./build/library_client 2>&1
+cd ..
 
 echo ""
 echo "----------------------------------------"
