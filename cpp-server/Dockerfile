@@ -8,7 +8,7 @@ COPY Makefile .
 
 RUN make clean && make
 
-FROM debian:bullseye-slim
+FROM debian:bookworm-slim
 
 WORKDIR /app
 

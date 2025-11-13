@@ -2,7 +2,13 @@
 
 ## Запуск всех сервисов
 
-Для запуска всех сервисов (серверы и клиенты) используйте:
+Для запуска всех сервисов (серверы и клиенты) в фоновом режиме:
+
+```bash
+docker-compose up --build -d
+```
+
+Для запуска в интерактивном режиме (с выводом логов):
 
 ```bash
 docker-compose up --build
@@ -10,37 +16,53 @@ docker-compose up --build
 
 ## Запуск отдельных сервисов
 
+### Только серверы
+
+```bash
+docker-compose up -d java-server cpp-server
+```
+
 ### Java сервер + Java клиент
 
 ```bash
-docker-compose up java-server java-client
+docker-compose up -d java-server
+docker-compose run --rm java-client
 ```
 
 ### C++ сервер + C++ клиент
 
 ```bash
-docker-compose up cpp-server cpp-client
-```
-
-### Только серверы
-
-```bash
-docker-compose up java-server cpp-server
+docker-compose up -d cpp-server
+docker-compose run --rm cpp-client
 ```
 
 ## Подключение к клиентам
 
-После запуска клиентов, вы можете подключиться к ним для ввода команд:
+### Способ 1: Запуск клиента через docker-compose run (рекомендуется)
+
+Этот способ создает новый контейнер для каждого запуска клиента:
+
+```bash
+# Запустить Java клиент (подключится к java-server)
+docker-compose run --rm java-client
+
+# Запустить C++ клиент (подключится к cpp-server)
+docker-compose run --rm cpp-client
+```
+
+### Способ 2: Использование docker exec (если клиенты уже запущены)
+
+Если клиенты уже запущены в фоновом режиме:
 
 ```bash
 # Подключиться к Java клиенту
-docker attach library-java-client
+docker exec -it library-java-client java -jar app.jar
 
 # Подключиться к C++ клиенту
-docker attach library-cpp-client
+docker exec -it library-cpp-client ./library_client
 ```
 
-Для отключения от контейнера без его остановки используйте: `Ctrl+P, Ctrl+Q`
+**Примечание:** Для отключения от клиента без остановки контейнера используйте: `Ctrl+P, Ctrl+Q` (только для `docker attach`, не работает с `docker exec`)
 
 ## Просмотр логов
 
@@ -53,10 +75,30 @@ docker-compose logs -f java-server
 docker-compose logs -f cpp-server
 ```
 
-## Остановка сервисов
+## Управление сервисами
+
+### Остановка всех сервисов
 
 ```bash
 docker-compose down
+```
+
+### Остановка без удаления контейнеров
+
+```bash
+docker-compose stop
+```
+
+### Перезапуск сервисов
+
+```bash
+docker-compose restart
+```
+
+### Просмотр статуса
+
+```bash
+docker-compose ps
 ```
 
 ## Порты
@@ -82,3 +124,44 @@ LIST_READERS
 
 Для выхода из клиента введите: `exit` или `quit`
 
+## Переменные окружения
+
+Клиенты используют переменную окружения `SERVER_HOST` для подключения к серверу:
+
+- Java клиент по умолчанию подключается к `java-server`
+- C++ клиент по умолчанию подключается к `cpp-server`
+
+Вы можете изменить хост при запуске:
+
+```bash
+docker-compose run --rm -e SERVER_HOST=java-server cpp-client
+```
+
+## Устранение неполадок
+
+### Контейнер не запускается
+
+Проверьте логи:
+```bash
+docker-compose logs <service-name>
+```
+
+### Пересборка образов
+
+Если нужно пересобрать образы после изменений в коде:
+```bash
+docker-compose build --no-cache
+docker-compose up -d
+```
+
+### Очистка
+
+Удалить все контейнеры, сети и volumes:
+```bash
+docker-compose down -v
+```
+
+Удалить все образы проекта:
+```bash
+docker-compose down --rmi all
+```
