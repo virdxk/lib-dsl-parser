@@ -23,17 +23,17 @@ public:
     LibraryServiceImpl();
     virtual ~LibraryServiceImpl();
 
-    virtual void addBook(const Library::Book& book);
-    virtual void registerReader(const Library::Reader& reader);
+    virtual void addBook(const Library::Book& bookData);
+    virtual void registerReader(const Library::Reader& readerData);
     virtual void borrowBook(const char* isbn, const char* readerEmail,
                            const char* borrowDate, const char* returnDueDate);
     virtual void returnBook(const char* isbn, const char* readerEmail,
                           const char* returnDate);
-    virtual Library::BorrowRecordSeq* getOverdueRecords();
+    virtual Library::BorrowRecordList* getOverdueRecords();
     virtual Library::Book* getBook(const char* isbn);
     virtual Library::Reader* getReader(const char* email);
-    virtual Library::BookSeq* getAllBooks();
-    virtual Library::ReaderSeq* getAllReaders();
+    virtual Library::BookList* getAllBooks();
+    virtual Library::ReaderList* getAllReaders();
 };
 
 #endif // LIBRARY_SERVICE_IMPL_H

@@ -9,20 +9,20 @@ LibraryServiceImpl::LibraryServiceImpl() {
 LibraryServiceImpl::~LibraryServiceImpl() {
 }
 
-void LibraryServiceImpl::addBook(const Library::Book& book) {
+void LibraryServiceImpl::addBook(const Library::Book& bookData) {
     std::lock_guard<std::mutex> lock(booksMutex);
-    if (books.find(std::string(book.isbn)) != books.end()) {
+    if (books.find(std::string(bookData.isbn)) != books.end()) {
         throw Library::LibraryException();
     }
-    books[std::string(book.isbn)] = book;
+    books[std::string(bookData.isbn)] = bookData;
 }
 
-void LibraryServiceImpl::registerReader(const Library::Reader& reader) {
+void LibraryServiceImpl::registerReader(const Library::Reader& readerData) {
     std::lock_guard<std::mutex> lock(readersMutex);
-    if (readers.find(std::string(reader.email)) != readers.end()) {
+    if (readers.find(std::string(readerData.email)) != readers.end()) {
         throw Library::LibraryException();
     }
-    readers[std::string(reader.email)] = reader;
+    readers[std::string(readerData.email)] = readerData;
 }
 
 void LibraryServiceImpl::borrowBook(const char* isbn, const char* readerEmail,
@@ -74,10 +74,10 @@ void LibraryServiceImpl::returnBook(const char* isbn, const char* readerEmail,
     throw Library::LibraryException();
 }
 
-Library::BorrowRecordSeq* LibraryServiceImpl::getOverdueRecords() {
+Library::BorrowRecordList* LibraryServiceImpl::getOverdueRecords() {
     std::lock_guard<std::mutex> lock(borrowRecordsMutex);
     
-    Library::BorrowRecordSeq_var result = new Library::BorrowRecordSeq();
+    Library::BorrowRecordList_var result = new Library::BorrowRecordList();
     
     // Простая проверка на просроченность (можно улучшить с парсингом дат)
     for (auto& pair : borrowRecords) {
@@ -119,10 +119,10 @@ Library::Reader* LibraryServiceImpl::getReader(const char* email) {
     return result;
 }
 
-Library::BookSeq* LibraryServiceImpl::getAllBooks() {
+Library::BookList* LibraryServiceImpl::getAllBooks() {
     std::lock_guard<std::mutex> lock(booksMutex);
     
-    Library::BookSeq_var result = new Library::BookSeq();
+    Library::BookList_var result = new Library::BookList();
     result->length(books.size());
     
     int i = 0;
@@ -133,10 +133,10 @@ Library::BookSeq* LibraryServiceImpl::getAllBooks() {
     return result._retn();
 }
 
-Library::ReaderSeq* LibraryServiceImpl::getAllReaders() {
+Library::ReaderList* LibraryServiceImpl::getAllReaders() {
     std::lock_guard<std::mutex> lock(readersMutex);
     
-    Library::ReaderSeq_var result = new Library::ReaderSeq();
+    Library::ReaderList_var result = new Library::ReaderList();
     result->length(readers.size());
     
     int i = 0;

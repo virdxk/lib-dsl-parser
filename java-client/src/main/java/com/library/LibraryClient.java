@@ -110,10 +110,10 @@ public class LibraryClient {
                     book.title = parts[1];
                     book.year = Integer.parseInt(parts[2]);
                     book.isbn = parts[3];
-                    book.genre = parseGenre(parts[4].toUpperCase());
-                    book.author = new Library.Author();
-                    book.author.fullName = parts[5];
-                    book.author.country = parts[6];
+                    book.bookGenre = parseGenre(parts[4].toUpperCase());
+                    book.bookAuthor = new Library.Author();
+                    book.bookAuthor.fullName = parts[5];
+                    book.bookAuthor.country = parts[6];
                     libraryService.addBook(book);
                     return "OK|Book added: " + book.isbn;
                     
@@ -161,7 +161,7 @@ public class LibraryClient {
                     }
                     Library.Book b = libraryService.getBook(parts[1]);
                     return "OK|" + b.title + "|" + b.year + "|" + b.isbn + "|" + 
-                           b.genre.toString() + "|" + b.author.fullName + "|" + b.author.country;
+                           b.bookGenre.toString() + "|" + b.bookAuthor.fullName + "|" + b.bookAuthor.country;
                     
                 case "GET_READER":
                     if (parts.length != 2) {
@@ -180,9 +180,9 @@ public class LibraryClient {
                         booksResult.append(bk.title).append("|")
                                    .append(bk.year).append("|")
                                    .append(bk.isbn).append("|")
-                                   .append(bk.genre.toString()).append("|")
-                                   .append(bk.author.fullName).append("|")
-                                   .append(bk.author.country).append(";");
+                                   .append(bk.bookGenre.toString()).append("|")
+                                   .append(bk.bookAuthor.fullName).append("|")
+                                   .append(bk.bookAuthor.country).append(";");
                     }
                     return booksResult.toString();
                     

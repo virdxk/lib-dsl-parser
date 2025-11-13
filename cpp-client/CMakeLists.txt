@@ -8,6 +8,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(OMNIORB REQUIRED omniORB4)
 
+# Поиск omniidl компилятора
+find_program(OMNIIDL omniidl REQUIRED)
+
 # Директории
 set(IDL_DIR ${CMAKE_SOURCE_DIR}/../idl)
 set(GENERATED_DIR ${CMAKE_BINARY_DIR}/generated)
@@ -17,23 +20,25 @@ file(MAKE_DIRECTORY ${GENERATED_DIR})
 
 # Компиляция IDL файла
 set(IDL_FILE ${IDL_DIR}/Library.idl)
-set(IDL_OUTPUT ${GENERATED_DIR}/Library)
+
+# Определяем выходные файлы
+set(LIBRARY_HH ${GENERATED_DIR}/Library.hh)
+set(LIBRARY_SK_CC ${GENERATED_DIR}/LibrarySK.cc)
 
 add_custom_command(
     OUTPUT
-        ${GENERATED_DIR}/Library.hh
-        ${GENERATED_DIR}/LibrarySK.cc
-        ${GENERATED_DIR}/LibraryDynSK.cc
-    COMMAND ${OMNIORB_IDL_COMPILER} -bcxx -Wba -Wbd=DynSK -Wbh=SK.hh -Wbs=SK.cc -Wbd=DynSK.hh -Wbd=DynSK.cc -Wba -Wbtp -I${OMNIORB_INCLUDE_DIRS} -C${GENERATED_DIR} ${IDL_FILE}
+        ${LIBRARY_HH}
+        ${LIBRARY_SK_CC}
+    COMMAND ${OMNIIDL} -bcxx -nc -C ${GENERATED_DIR} ${IDL_FILE}
     DEPENDS ${IDL_FILE}
     COMMENT "Compiling IDL file ${IDL_FILE}"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 # Исходные файлы
 set(SOURCES
     src/LibraryClient.cpp
-    ${GENERATED_DIR}/LibrarySK.cc
-    ${GENERATED_DIR}/LibraryDynSK.cc
+    ${LIBRARY_SK_CC}
 )
 
 # Исполняемый файл
@@ -46,6 +51,7 @@ target_include_directories(library_client PRIVATE
 )
 
 # Связывание библиотек
+target_link_directories(library_client PRIVATE ${OMNIORB_LIBRARY_DIRS})
 target_link_libraries(library_client
     ${OMNIORB_LIBRARIES}
 )

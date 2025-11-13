@@ -19,8 +19,8 @@ module Library {
         string title;
         long year;
         string isbn;
-        Genre genre;
-        Author author;
+        Genre bookGenre;
+        Author bookAuthor;
     };
 
     struct Reader {
@@ -45,8 +45,8 @@ module Library {
     };
 
     interface LibraryService {
-        void addBook(in Book book) raises (LibraryException);
-        void registerReader(in Reader reader) raises (LibraryException);
+        void addBook(in Book bookData) raises (LibraryException);
+        void registerReader(in Reader readerData) raises (LibraryException);
         void borrowBook(in string isbn, in string readerEmail, 
                        in string borrowDate, in string returnDueDate) 
                        raises (LibraryException);

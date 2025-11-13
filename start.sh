@@ -94,20 +94,49 @@ case $COMPONENT in
     cpp-client)
         echo "starting c++ client..."
         cd cpp-client
+        
+        # Проверка наличия pkg-config
+        if ! command -v pkg-config &> /dev/null; then
+            echo "ERROR: pkg-config not found."
+            echo "Install it with: brew install pkg-config"
+            exit 1
+        fi
+        
+        # Проверка наличия omniORB
+        if ! pkg-config --exists omniORB4 2>/dev/null; then
+            echo "ERROR: omniORB4 not found."
+            echo "Install it with: brew install omniorb"
+            echo "Or see CORBA_SETUP.md for detailed instructions."
+            exit 1
+        fi
+        
+        # Проверка наличия omniidl
+        if ! command -v omniidl &> /dev/null; then
+            echo "ERROR: omniidl not found."
+            echo "Install omniORB with: brew install omniorb"
+            exit 1
+        fi
+        
         if [ ! -d "build" ]; then
             mkdir -p build
         fi
         cd build
         if [ ! -f "Makefile" ]; then
             echo "Configuring CMake..."
-            cmake .. > /dev/null 2>&1 || {
-                echo "ERROR: CMake configuration failed. Make sure omniORB4 is installed."
+            cmake .. 2>&1 | tee /tmp/cmake_output.log || {
+                echo "ERROR: CMake configuration failed."
+                echo "Last few lines of CMake output:"
+                tail -10 /tmp/cmake_output.log
+                echo ""
+                echo "Make sure omniORB4 is installed: brew install omniorb"
                 exit 1
             }
         fi
         echo "Building client..."
-        make > /dev/null 2>&1 || {
+        make 2>&1 | tee /tmp/make_output.log || {
             echo "ERROR: Build failed."
+            echo "Last few lines of build output:"
+            tail -10 /tmp/make_output.log
             exit 1
         }
         cd ..
@@ -120,20 +149,49 @@ case $COMPONENT in
     cpp-server)
         echo "starting c++ server..."
         cd cpp-server
+        
+        # Проверка наличия pkg-config
+        if ! command -v pkg-config &> /dev/null; then
+            echo "ERROR: pkg-config not found."
+            echo "Install it with: brew install pkg-config"
+            exit 1
+        fi
+        
+        # Проверка наличия omniORB
+        if ! pkg-config --exists omniORB4 2>/dev/null; then
+            echo "ERROR: omniORB4 not found."
+            echo "Install it with: brew install omniorb"
+            echo "Or see CORBA_SETUP.md for detailed instructions."
+            exit 1
+        fi
+        
+        # Проверка наличия omniidl
+        if ! command -v omniidl &> /dev/null; then
+            echo "ERROR: omniidl not found."
+            echo "Install omniORB with: brew install omniorb"
+            exit 1
+        fi
+        
         if [ ! -d "build" ]; then
             mkdir -p build
         fi
         cd build
         if [ ! -f "Makefile" ]; then
             echo "Configuring CMake..."
-            cmake .. > /dev/null 2>&1 || {
-                echo "ERROR: CMake configuration failed. Make sure omniORB4 is installed."
+            cmake .. 2>&1 | tee /tmp/cmake_output.log || {
+                echo "ERROR: CMake configuration failed."
+                echo "Last few lines of CMake output:"
+                tail -10 /tmp/cmake_output.log
+                echo ""
+                echo "Make sure omniORB4 is installed: brew install omniorb"
                 exit 1
             }
         fi
         echo "Building server..."
-        make > /dev/null 2>&1 || {
+        make 2>&1 | tee /tmp/make_output.log || {
             echo "ERROR: Build failed."
+            echo "Last few lines of build output:"
+            tail -10 /tmp/make_output.log
             exit 1
         }
         cd ..

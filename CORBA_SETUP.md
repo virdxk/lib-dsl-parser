@@ -6,7 +6,7 @@
 
 ## Решения
 
-### Вариант 1: Использовать JDK 8-10 (Рекомендуется)
+### Для Java: Использовать JDK 8-10 (Рекомендуется)
 
 Самый простой способ - использовать JDK 8-10, где CORBA еще доступен:
 
@@ -120,7 +120,7 @@
    <skip>true</skip>
    ```
 
-## Проверка установки
+## Проверка установки (Java)
 
 После установки JDK 8-10, проверьте:
 
@@ -135,14 +135,95 @@ idlj -version
 # Должно показать версию idlj
 ```
 
+---
+
+### Для C++: Установка omniORB
+
+Для компиляции и запуска C++ сервера и клиента требуется omniORB - реализация CORBA для C++.
+
+#### Быстрая установка (macOS)
+
+```bash
+# Установка pkg-config (если еще не установлен)
+brew install pkg-config
+
+# Установка omniORB
+brew install omniorb
+```
+
+#### Установка на других системах
+
+**Ubuntu/Debian:**
+```bash
+sudo apt-get update
+sudo apt-get install pkg-config libomniorb4-dev omniorb-idl
+```
+
+**Fedora/RHEL:**
+```bash
+sudo dnf install pkg-config omniorb-devel
+```
+
+#### Проверка установки (C++)
+
+После установки omniORB, проверьте наличие необходимых инструментов:
+
+```bash
+# Проверка pkg-config
+pkg-config --version
+
+# Проверка omniORB
+pkg-config --exists omniORB4 && echo "omniORB4 found" || echo "omniORB4 not found"
+
+# Проверка omniidl
+omniidl -v
+```
+
+Если все команды выполняются успешно, установка прошла успешно.
+
+#### Решение проблем (C++)
+
+**Проблема: `pkg-config` не найден**
+- Установите pkg-config: `brew install pkg-config` (macOS) или `sudo apt-get install pkg-config` (Ubuntu)
+
+**Проблема: `omniORB4` не найден**
+- Установите omniORB: `brew install omniorb` (macOS) или `sudo apt-get install libomniorb4-dev` (Ubuntu)
+
+**Проблема: `omniidl` не найден**
+- Убедитесь, что omniORB установлен полностью
+- Проверьте, что путь к `omniidl` добавлен в `PATH`: `which omniidl`
+
+**Проблема: CMake не может найти omniORB**
+- Убедитесь, что `pkg-config` установлен и доступен
+- Проверьте, что omniORB установлен: `pkg-config --exists omniORB4`
+- Перезапустите терминал после установки omniORB
+
+---
+
 ## Запуск проекта
+
+### Java сервер/клиент
 
 После правильной настройки:
 
 ```bash
-cd java-server
-mvn clean compile
-mvn exec:java -Dexec.mainClass="com.library.LibraryServer"
+# Запуск сервера
+./start.sh java-server
+
+# Запуск клиента (в другом терминале)
+./start.sh java-client
+```
+
+### C++ сервер/клиент
+
+После правильной настройки:
+
+```bash
+# Запуск сервера
+./start.sh cpp-server
+
+# Запуск клиента (в другом терминале)
+./start.sh cpp-client
 ```
 
 ## Альтернативные решения
@@ -157,5 +238,6 @@ mvn exec:java -Dexec.mainClass="com.library.LibraryServer"
 
 - [CORBA Specification](https://www.omg.org/spec/CORBA/)
 - [Java CORBA Tutorial](https://docs.oracle.com/javase/8/docs/technotes/guides/idl/)
+- [omniORB Documentation](https://omniorb.sourceforge.net/)
 - [GlassFish Project](https://glassfish.org/)
 

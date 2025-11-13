@@ -42,16 +42,16 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
             // Преобразование строки в enum Genre
             std::string genreStr = parts[3];
             std::transform(genreStr.begin(), genreStr.end(), genreStr.begin(), ::toupper);
-            if (genreStr == "FICTION") book.genre = Library::FICTION;
-            else if (genreStr == "SCIENCE") book.genre = Library::SCIENCE;
-            else if (genreStr == "HISTORY") book.genre = Library::HISTORY;
-            else if (genreStr == "BIOGRAPHY") book.genre = Library::BIOGRAPHY;
-            else if (genreStr == "FANTASY") book.genre = Library::FANTASY;
-            else if (genreStr == "MYSTERY") book.genre = Library::MYSTERY;
-            else if (genreStr == "ROMANCE") book.genre = Library::ROMANCE;
-            else book.genre = Library::OTHER;
-            book.author.fullName = CORBA::string_dup(parts[4].c_str());
-            book.author.country = CORBA::string_dup(parts[5].c_str());
+            if (genreStr == "FICTION") book.bookGenre = Library::FICTION;
+            else if (genreStr == "SCIENCE") book.bookGenre = Library::SCIENCE;
+            else if (genreStr == "HISTORY") book.bookGenre = Library::HISTORY;
+            else if (genreStr == "BIOGRAPHY") book.bookGenre = Library::BIOGRAPHY;
+            else if (genreStr == "FANTASY") book.bookGenre = Library::FANTASY;
+            else if (genreStr == "MYSTERY") book.bookGenre = Library::MYSTERY;
+            else if (genreStr == "ROMANCE") book.bookGenre = Library::ROMANCE;
+            else book.bookGenre = Library::OTHER;
+            book.bookAuthor.fullName = CORBA::string_dup(parts[4].c_str());
+            book.bookAuthor.country = CORBA::string_dup(parts[5].c_str());
             service->addBook(book);
             return "OK|Book added: " + parts[2];
             
@@ -81,7 +81,7 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
             return "OK|Book returned: " + parts[0];
             
         } else if (cmd == "LIST_OVERDUE") {
-            Library::BorrowRecordSeq_var records = service->getOverdueRecords();
+            Library::BorrowRecordList_var records = service->getOverdueRecords();
             if (records->length() == 0) {
                 return "OK|No overdue records";
             }
@@ -100,7 +100,7 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
             Library::Book_var book = service->getBook(parts[0].c_str());
             std::ostringstream result;
             std::string genreStr;
-            switch (book->genre) {
+            switch (book->bookGenre) {
                 case Library::FICTION: genreStr = "FICTION"; break;
                 case Library::SCIENCE: genreStr = "SCIENCE"; break;
                 case Library::HISTORY: genreStr = "HISTORY"; break;
@@ -111,8 +111,8 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
                 default: genreStr = "OTHER"; break;
             }
             result << "OK|" << book->title << "|" << book->year << "|" << book->isbn << "|"
-                   << genreStr << "|" << book->author.fullName 
-                   << "|" << book->author.country;
+                   << genreStr << "|" << book->bookAuthor.fullName 
+                   << "|" << book->bookAuthor.country;
             return result.str();
             
         } else if (cmd == "GET_READER") {
@@ -125,7 +125,7 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
             return result.str();
             
         } else if (cmd == "LIST_BOOKS") {
-            Library::BookSeq_var books = service->getAllBooks();
+            Library::BookList_var books = service->getAllBooks();
             if (books->length() == 0) {
                 return "OK|No books";
             }
@@ -133,7 +133,7 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
             result << "OK|";
             for (CORBA::ULong i = 0; i < books->length(); ++i) {
                 std::string genreStr;
-                switch (books[i].genre) {
+                switch (books[i].bookGenre) {
                     case Library::FICTION: genreStr = "FICTION"; break;
                     case Library::SCIENCE: genreStr = "SCIENCE"; break;
                     case Library::HISTORY: genreStr = "HISTORY"; break;
@@ -144,13 +144,13 @@ std::string processCommand(const std::string& command, Library::LibraryService_p
                     default: genreStr = "OTHER"; break;
         }
                 result << books[i].title << "|" << books[i].year << "|" << books[i].isbn << "|"
-                       << genreStr << "|" << books[i].author.fullName
-                       << "|" << books[i].author.country << ";";
+                       << genreStr << "|" << books[i].bookAuthor.fullName
+                       << "|" << books[i].bookAuthor.country << ";";
             }
             return result.str();
             
         } else if (cmd == "LIST_READERS") {
-            Library::ReaderSeq_var readers = service->getAllReaders();
+            Library::ReaderList_var readers = service->getAllReaders();
             if (readers->length() == 0) {
                 return "OK|No readers";
         }
