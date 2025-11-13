@@ -1,0 +1,62 @@
+module Library {
+    enum Genre {
+        FICTION,
+        SCIENCE,
+        HISTORY,
+        BIOGRAPHY,
+        FANTASY,
+        MYSTERY,
+        ROMANCE,
+        OTHER
+    };
+
+    struct Author {
+        string fullName;
+        string country;
+    };
+
+    struct Book {
+        string title;
+        long year;
+        string isbn;
+        Genre genre;
+        Author author;
+    };
+
+    struct Reader {
+        string fullName;
+        string email;
+    };
+
+    struct BorrowRecord {
+        string isbn;
+        string readerName;
+        string borrowDate;
+        string returnDueDate;
+        string returnDate;
+    };
+
+    typedef sequence<Book> BookList;
+    typedef sequence<Reader> ReaderList;
+    typedef sequence<BorrowRecord> BorrowRecordList;
+
+    exception LibraryException {
+        string message;
+    };
+
+    interface LibraryService {
+        void addBook(in Book book) raises (LibraryException);
+        void registerReader(in Reader reader) raises (LibraryException);
+        void borrowBook(in string isbn, in string readerEmail, 
+                       in string borrowDate, in string returnDueDate) 
+                       raises (LibraryException);
+        void returnBook(in string isbn, in string readerEmail, 
+                      in string returnDate) raises (LibraryException);
+        BorrowRecordList getOverdueRecords() raises (LibraryException);
+        Book getBook(in string isbn) raises (LibraryException);
+        Reader getReader(in string email) raises (LibraryException);
+        BookList getAllBooks() raises (LibraryException);
+        ReaderList getAllReaders() raises (LibraryException);
+    };
+};
+
