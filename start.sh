@@ -19,24 +19,14 @@ case $COMPONENT in
     cpp-client)
         echo "starting c++ client..."
         cd cpp-client
-        if [ ! -d "build" ]; then
-            mkdir build
-        fi
-        cd build
-        cmake ..
-        cmake --build .
-        ./library_client
+        make
+        ./build/library_client
         ;;
     cpp-server)
         echo "starting c++ server..."
         cd cpp-server
-        if [ ! -d "build" ]; then
-            mkdir build
-        fi
-        cd build
-        cmake ..
-        cmake --build .
-        ./library_server
+        make
+        ./build/library_server
         ;;
     *)
         echo "UNKNOWN COMPONENT: $COMPONENT"
