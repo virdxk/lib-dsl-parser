@@ -1,0 +1,7 @@
+PROJECT_STRUCTURE.md
+java-server/target/
+java-client/target/
+cpp-server/build/
+cpp-client/build/
+.idea/
+.vscode/
