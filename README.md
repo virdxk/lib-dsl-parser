@@ -8,6 +8,23 @@ docker exec -it library-cpp-client /app/start.sh
 
 Проект реализует сервис управления библиотекой с поддержкой учета книг, читателей, авторов и записей об аренде. Проект включает реализацию сервера и клиента на Java и C++ с использованием технологии CORBA для распределенного взаимодействия.
 
+## ⚠️ Важно: Автоматический запуск сервисов
+
+**Серверы и клиенты запускаются автоматически** при использовании `docker-compose up`. Не запускайте `/app/start.sh` вручную внутри контейнеров, если сервис уже работает - это приведет к ошибке "Address already in use".
+
+**Если нужно перезапустить сервис:**
+```bash
+# Перезапуск контейнера (рекомендуется)
+docker restart library-java-server
+
+# Или через docker-compose
+docker-compose restart java-server
+```
+
+**Ручной запуск нужен только если:**
+- Контейнер запущен, но процесс внутри остановился
+- Вы хотите запустить сервис в контейнере, который был создан без автоматического запуска
+
 ## Запуск через Docker Compose
 
 ### Требования
@@ -224,122 +241,201 @@ cat commands.txt | docker-compose run --rm java-client java -jar app.jar
 
 ## Подключение клиентов к серверам
 
-Проект поддерживает кросс-платформенное подключение: любой клиент может подключиться к любому серверу. Ниже описаны все возможные комбинации подключений.
+Проект поддерживает кросс-платформенное подключение: любой клиент может подключиться к любому серверу. Ниже описаны пошаговые инструкции для всех возможных комбинаций подключений.
+
+### Быстрая справка
+
+| Клиент | Сервер | Команда запуска | Команда подключения |
+|--------|--------|-----------------|---------------------|
+| Java | Java | `docker-compose up -d java-server java-client` | `docker exec -it library-java-client java -jar app.jar` |
+| Java | C++ | `docker-compose up -d cpp-server java-client-cpp` | `docker exec -it library-java-client-cpp java -jar app.jar` |
+| C++ | Java | `docker-compose up -d java-server cpp-client-java` | `docker exec -it library-cpp-client-java ./library_client` |
+| C++ | C++ | `docker-compose up -d cpp-server cpp-client` | `docker exec -it library-cpp-client ./library_client` |
+
+---
 
 ### 1. Java клиент → Java сервер
 
-**Способ 1: Использовать готовый сервис (рекомендуется)**
+#### Шаг 1: Запуск сервера
 
 ```bash
-# Запустить сервер и клиент
-docker-compose up -d java-server java-client
+# Запустить Java сервер в фоновом режиме
+docker-compose up -d java-server
 
-# Подключиться к клиенту
+# Подождать несколько секунд, пока сервер создаст IOR файл
+sleep 5
+
+# Проверить, что сервер запущен и создал IOR файл
+docker exec library-java-server ls -la /app/ior/
+```
+
+**Ожидаемый результат:** Должен быть файл `LibraryService.ior` в директории `/app/ior/`
+
+#### Шаг 2: Запуск клиента
+
+```bash
+# Запустить Java клиент в фоновом режиме
+docker-compose up -d java-client
+
+# Подключиться к клиенту в интерактивном режиме
 docker exec -it library-java-client java -jar app.jar
 ```
 
-**Способ 2: Запустить вручную**
+#### Шаг 3: Использование
+
+После подключения вы увидите приглашение. Введите команды:
+
+```
+> ADD_BOOK|1984|1949|978-0-452-28423-4|FICTION|George Orwell|UK
+Server: OK|Book added: 978-0-452-28423-4
+
+> LIST_BOOKS
+Server: OK|1984|1949|978-0-452-28423-4|FICTION|George Orwell|UK;
+
+> exit
+```
+
+**Альтернативный способ (одной командой):**
 
 ```bash
-# Запустить только сервер
-docker-compose up -d java-server
+# Запустить сервер и клиент одновременно
+docker-compose up -d java-server java-client
 
-# Запустить клиент с правильными переменными окружения
-docker run --rm -it \
-  --network lib-dsl-parser_library-network \
-  --name library-java-client \
-  -e SERVER_HOST=java-server \
-  -e IOR_FILE=/app/ior/LibraryService.ior \
-  -v lib-dsl-parser_ior-shared:/app/ior \
-  lib-dsl-parser-java-client:latest \
-  java -jar app.jar
+# Подождать и подключиться
+sleep 5
+docker exec -it library-java-client java -jar app.jar
 ```
+
+---
 
 ### 2. Java клиент → C++ сервер
 
-**Способ 1: Использовать готовый сервис (рекомендуется)**
+#### Шаг 1: Запуск C++ сервера
 
 ```bash
-# Запустить сервер и клиент
-docker-compose up -d cpp-server java-client-cpp
+# Запустить C++ сервер в фоновом режиме
+docker-compose up -d cpp-server
 
-# Подключиться к клиенту
+# Подождать несколько секунд, пока сервер создаст IOR файл
+sleep 5
+
+# Проверить, что сервер запущен и создал IOR файл
+docker exec library-cpp-server ls -la /app/ior/
+```
+
+**Ожидаемый результат:** Должен быть файл `LibraryService.ior` в директории `/app/ior/`
+
+#### Шаг 2: Запуск Java клиента
+
+```bash
+# Запустить Java клиент, настроенный на подключение к C++ серверу
+docker-compose up -d java-client-cpp
+
+# Подключиться к клиенту в интерактивном режиме
 docker exec -it library-java-client-cpp java -jar app.jar
 ```
 
-**Способ 2: Запустить вручную**
+#### Шаг 3: Использование
+
+После подключения используйте те же команды, что и в предыдущем примере.
+
+**Альтернативный способ (одной командой):**
 
 ```bash
-# Запустить только C++ сервер
-docker-compose up -d cpp-server
+# Запустить сервер и клиент одновременно
+docker-compose up -d cpp-server java-client-cpp
 
-# Запустить Java клиент с подключением к C++ серверу
-docker run --rm -it \
-  --network lib-dsl-parser_library-network \
-  --name library-java-client-cpp \
-  -e SERVER_HOST=cpp-server \
-  -e IOR_FILE=/app/ior-cpp/LibraryService.ior \
-  -v lib-dsl-parser_ior-shared-cpp:/app/ior-cpp \
-  lib-dsl-parser-java-client:latest \
-  java -jar app.jar
+# Подождать и подключиться
+sleep 5
+docker exec -it library-java-client-cpp java -jar app.jar
 ```
+
+---
 
 ### 3. C++ клиент → Java сервер
 
-**Способ 1: Использовать готовый сервис (рекомендуется)**
+#### Шаг 1: Запуск Java сервера
 
 ```bash
-# Запустить сервер и клиент
-docker-compose up -d java-server cpp-client-java
+# Запустить Java сервер в фоновом режиме
+docker-compose up -d java-server
 
-# Подключиться к клиенту
+# Подождать несколько секунд, пока сервер создаст IOR файл
+sleep 5
+
+# Проверить, что сервер запущен и создал IOR файл
+docker exec library-java-server ls -la /app/ior/
+```
+
+**Ожидаемый результат:** Должен быть файл `LibraryService.ior` в директории `/app/ior/`
+
+#### Шаг 2: Запуск C++ клиента
+
+```bash
+# Запустить C++ клиент, настроенный на подключение к Java серверу
+docker-compose up -d cpp-client-java
+
+# Подключиться к клиенту в интерактивном режиме
 docker exec -it library-cpp-client-java ./library_client
 ```
 
-**Способ 2: Запустить вручную**
+#### Шаг 3: Использование
+
+После подключения используйте те же команды, что и в предыдущих примерах.
+
+**Альтернативный способ (одной командой):**
 
 ```bash
-# Запустить только Java сервер
-docker-compose up -d java-server
+# Запустить сервер и клиент одновременно
+docker-compose up -d java-server cpp-client-java
 
-# Запустить C++ клиент с подключением к Java серверу
-docker run --rm -it \
-  --network lib-dsl-parser_library-network \
-  --name library-cpp-client-java \
-  -e SERVER_HOST=java-server \
-  -e IOR_FILE=/app/ior-java/LibraryService.ior \
-  -v lib-dsl-parser_ior-shared:/app/ior-java \
-  lib-dsl-parser-cpp-client:latest \
-  ./library_client
+# Подождать и подключиться
+sleep 5
+docker exec -it library-cpp-client-java ./library_client
 ```
+
+---
 
 ### 4. C++ клиент → C++ сервер
 
-**Способ 1: Использовать готовый сервис (рекомендуется)**
+#### Шаг 1: Запуск C++ сервера
 
 ```bash
-# Запустить сервер и клиент
-docker-compose up -d cpp-server cpp-client
+# Запустить C++ сервер в фоновом режиме
+docker-compose up -d cpp-server
 
-# Подключиться к клиенту
+# Подождать несколько секунд, пока сервер создаст IOR файл
+sleep 5
+
+# Проверить, что сервер запущен и создал IOR файл
+docker exec library-cpp-server ls -la /app/ior/
+```
+
+**Ожидаемый результат:** Должен быть файл `LibraryService.ior` в директории `/app/ior/`
+
+#### Шаг 2: Запуск C++ клиента
+
+```bash
+# Запустить C++ клиент в фоновом режиме
+docker-compose up -d cpp-client
+
+# Подключиться к клиенту в интерактивном режиме
 docker exec -it library-cpp-client ./library_client
 ```
 
-**Способ 2: Запустить вручную**
+#### Шаг 3: Использование
+
+После подключения используйте те же команды, что и в предыдущих примерах.
+
+**Альтернативный способ (одной командой):**
 
 ```bash
-# Запустить только C++ сервер
-docker-compose up -d cpp-server
+# Запустить сервер и клиент одновременно
+docker-compose up -d cpp-server cpp-client
 
-# Запустить C++ клиент с подключением к C++ серверу
-docker run --rm -it \
-  --network lib-dsl-parser_library-network \
-  --name library-cpp-client \
-  -e SERVER_HOST=cpp-server \
-  -e IOR_FILE=/app/ior/LibraryService.ior \
-  -v lib-dsl-parser_ior-shared-cpp:/app/ior \
-  lib-dsl-parser-cpp-client:latest \
-  ./library_client
+# Подождать и подключиться
+sleep 5
+docker exec -it library-cpp-client ./library_client
 ```
 
 ### Сводная таблица подключений
