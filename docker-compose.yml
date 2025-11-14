@@ -4,11 +4,17 @@ services:
       context: .
       dockerfile: ./java-server/Dockerfile
     container_name: library-java-server
+    hostname: java-server
     ports:
       - "8888:8888"
     networks:
       - library-network
     restart: unless-stopped
+    volumes:
+      - ior-shared:/app/ior
+    environment:
+      - IOR_FILE=/app/ior/LibraryService.ior
+      - ORB_HOST=java-server
 
   cpp-server:
     build:
@@ -20,6 +26,8 @@ services:
     networks:
       - library-network
     restart: unless-stopped
+    volumes:
+      - ior-shared-cpp:/app/ior
 
   java-client:
     build:
@@ -30,8 +38,11 @@ services:
       - java-server
     environment:
       - SERVER_HOST=java-server
+      - IOR_FILE=/app/ior/LibraryService.ior
     networks:
       - library-network
+    volumes:
+      - ior-shared:/app/ior
     stdin_open: true
     tty: true
     command: java -jar app.jar
@@ -47,9 +58,15 @@ services:
       - SERVER_HOST=cpp-server
     networks:
       - library-network
+    volumes:
+      - ior-shared-cpp:/app/ior
     stdin_open: true
     tty: true
     command: ./library_client
+
+volumes:
+  ior-shared:
+  ior-shared-cpp:
 
 networks:
   library-network:

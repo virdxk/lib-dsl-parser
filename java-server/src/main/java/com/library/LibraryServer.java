@@ -20,7 +20,16 @@ public class LibraryServer {
             // Инициализация ORB
             Properties props = new Properties();
             props.put("org.omg.CORBA.ORBInitialPort", "1050");
-            props.put("org.omg.CORBA.ORBInitialHost", "localhost");
+            // Use container hostname or default to localhost for local development
+            String orbHost = System.getenv("ORB_HOST");
+            if (orbHost == null || orbHost.isEmpty()) {
+                // In Docker, use 0.0.0.0 to listen on all interfaces
+                orbHost = System.getenv("HOSTNAME");
+                if (orbHost == null || orbHost.isEmpty()) {
+                    orbHost = "localhost";
+                }
+            }
+            props.put("org.omg.CORBA.ORBInitialHost", orbHost);
             
             ORB orb = ORB.init(args, props);
             
@@ -43,11 +52,22 @@ public class LibraryServer {
             System.out.println("IOR: " + ior);
             
             // Сохранение IOR в файл
+            String iorFile = System.getenv("IOR_FILE");
+            if (iorFile == null || iorFile.isEmpty()) {
+                iorFile = "LibraryService.ior";
+            }
             try {
-                FileWriter file = new FileWriter("LibraryService.ior");
-                file.write(ior);
-                file.close();
-                System.out.println("IOR written to LibraryService.ior");
+                // Создать директорию, если она не существует
+                java.io.File file = new java.io.File(iorFile);
+                java.io.File parentDir = file.getParentFile();
+                if (parentDir != null && !parentDir.exists()) {
+                    parentDir.mkdirs();
+                }
+                
+                FileWriter writer = new FileWriter(iorFile);
+                writer.write(ior);
+                writer.close();
+                System.out.println("IOR written to " + iorFile);
             } catch (IOException e) {
                 System.err.println("Error writing IOR file: " + e.getMessage());
             }

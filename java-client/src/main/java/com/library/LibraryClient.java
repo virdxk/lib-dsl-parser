@@ -19,14 +19,25 @@ public class LibraryClient {
             // Инициализация ORB
             Properties props = new Properties();
             props.put("org.omg.CORBA.ORBInitialPort", "1050");
-            props.put("org.omg.CORBA.ORBInitialHost", "localhost");
+            // Use SERVER_HOST environment variable or default to localhost
+            String serverHost = System.getenv("SERVER_HOST");
+            if (serverHost == null || serverHost.isEmpty()) {
+                serverHost = "localhost";
+            }
+            props.put("org.omg.CORBA.ORBInitialHost", serverHost);
             
             orb = ORB.init(args, props);
             
             // Чтение IOR из файла
-            String ior = readIOR("LibraryService.ior");
+            String iorFile = System.getenv("IOR_FILE");
+            if (iorFile == null || iorFile.isEmpty()) {
+                iorFile = "LibraryService.ior";
+            }
+            
+            // Wait for IOR file to be created (server needs time to start)
+            String ior = waitForIOR(iorFile, 30); // Wait up to 30 seconds
             if (ior == null) {
-                System.err.println("Error: Could not read IOR from LibraryService.ior");
+                System.err.println("Error: Could not read IOR from " + iorFile);
                 System.err.println("Make sure the server is running and IOR file exists");
                 return;
             }
@@ -90,6 +101,24 @@ public class LibraryClient {
         } catch (IOException e) {
             return null;
         }
+    }
+    
+    private static String waitForIOR(String filename, int maxWaitSeconds) {
+        java.io.File file = new java.io.File(filename);
+        int waited = 0;
+        while (!file.exists() && waited < maxWaitSeconds) {
+            try {
+                Thread.sleep(1000); // Wait 1 second
+                waited++;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+        }
+        if (!file.exists()) {
+            return null;
+        }
+        return readIOR(filename);
     }
     
     private static String processCommand(String command) throws Library.LibraryException {
