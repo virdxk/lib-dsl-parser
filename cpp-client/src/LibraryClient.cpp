@@ -178,9 +178,9 @@ int main(int argc, char** argv) {
         CORBA::ORB_var orb = CORBA::ORB_init(argc, argv);
         
         // Чтение IOR из файла
-        std::string ior = readIOR("LibraryService.ior");
+        std::string ior = readIOR("/app/ior/LibraryService.ior");
         if (ior.empty()) {
-            std::cerr << "Error: Could not read IOR from LibraryService.ior" << std::endl;
+            std::cerr << "Error: Could not read IOR from /app/ior/LibraryService.ior" << std::endl;
             std::cerr << "Make sure the server is running and IOR file exists" << std::endl;
             return 1;
     }

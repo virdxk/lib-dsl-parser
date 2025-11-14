@@ -35,11 +35,11 @@ int main(int argc, char** argv) {
         std::cout << "IOR: " << ior << std::endl;
         
         // Сохранение IOR в файл
-        std::ofstream iorFile("LibraryService.ior");
+        std::ofstream iorFile("/app/ior/LibraryService.ior");
         if (iorFile.is_open()) {
             iorFile << ior << std::endl;
             iorFile.close();
-            std::cout << "IOR written to LibraryService.ior" << std::endl;
+            std::cout << "IOR written to /app/ior/LibraryService.ior" << std::endl;
         } else {
             std::cerr << "Error: Could not write IOR file" << std::endl;
         }
