@@ -67,7 +67,13 @@ public class LibraryClient {
             Scanner scanner = new Scanner(System.in);
             while (true) {
                 System.out.print("> ");
+                System.out.flush(); // Ensure prompt is displayed
                 String input = scanner.nextLine();
+                
+                // Filter out lines that look like server responses to prevent feedback loop
+                if (input.trim().startsWith("Server:")) {
+                    continue;
+                }
                 
                 if (input.equalsIgnoreCase("exit")) {
                     break;
@@ -79,7 +85,8 @@ public class LibraryClient {
                 
                 try {
                     String response = processCommand(input);
-                System.out.println("Server: " + response);
+                    // Use System.err to avoid feedback into stdin in Docker environments
+                    System.err.println("Server: " + response);
                 } catch (Exception e) {
                     System.err.println("Error: " + e.getMessage());
                     e.printStackTrace();

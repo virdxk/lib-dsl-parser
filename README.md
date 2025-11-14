@@ -129,17 +129,19 @@ RETURN|978-0-452-28423-4|ivan@example.com|2025-01-20
 
 ## Пример использования
 
+### Способ 1: Интерактивный режим (рекомендуется)
+
 1. Запустите сервер:
 ```bash
 docker-compose up --build java-server
 ```
 
-2. В другом терминале запустите клиент:
+2. В другом терминале запустите клиент в интерактивном режиме:
 ```bash
 docker-compose up --build java-client
 ```
 
-3. В клиенте выполните команды:
+3. Клиент автоматически подключится к серверу и выведет приглашение. Введите команды напрямую:
 ```
 > ADD_BOOK|1984|1949|978-0-452-28423-4|FICTION|George Orwell|UK
 Server: OK|Book added: 978-0-452-28423-4
@@ -149,6 +151,60 @@ Server: OK|Reader registered: ivan@example.com
 
 > BORROW|978-0-452-28423-4|ivan@example.com|2025-01-15|2025-02-15
 Server: OK|Book borrowed: 978-0-452-28423-4
+
+> LIST_BOOKS
+Server: OK|1984|1949|978-0-452-28423-4|FICTION|George Orwell|UK;
+
+> exit
+```
+
+### Способ 2: Подключение к запущенному контейнеру
+
+#### Java клиент
+
+1. Запустите сервер и клиент в фоновом режиме:
+```bash
+docker-compose up -d java-server java-client
+```
+
+2. Подключитесь к контейнеру клиента:
+```bash
+docker exec -it library-java-client java -jar app.jar
+```
+
+#### C++ клиент
+
+1. Запустите сервер и клиент в фоновом режиме:
+```bash
+docker-compose up -d cpp-server cpp-client
+```
+
+2. Подключитесь к контейнеру клиента:
+```bash
+docker exec -it library-cpp-client ./library_client
+```
+
+### Способ 3: Передача команд через stdin
+
+Если у вас есть файл с командами (`test-input.txt`), можно передать их клиенту. 
+
+**Важно:** Убедитесь, что в файле только команды без комментариев (строки, начинающиеся с `#`, игнорируются):
+
+```bash
+# Фильтруем только команды (пропускаем пустые строки и комментарии)
+grep -v '^#' test-input.txt | grep -v '^$' | docker-compose run --rm java-client java -jar app.jar
+```
+
+Или создайте файл только с командами:
+```bash
+# Создайте файл commands.txt только с командами (без комментариев)
+ADD_BOOK|1984|1949|978-0-452-28423-4|FICTION|George Orwell|UK
+REGISTER_READER|Ivan Petrov|ivan@example.com
+LIST_BOOKS
+exit
+
+# Передайте команды клиенту
+cat commands.txt | docker-compose run --rm java-client java -jar app.jar
 ```
 
 ## Структура проекта
