@@ -1,5 +1,11 @@
 # Сервис учета книг, читателей и авторов
 
+# Запуск скрипта внутри контейнера
+docker exec -it library-java-server /app/start.sh
+docker exec -it library-java-client /app/start.sh
+docker exec -it library-cpp-server /app/start.sh
+docker exec -it library-cpp-client /app/start.sh
+
 Проект реализует сервис управления библиотекой с поддержкой учета книг, читателей, авторов и записей об аренде. Проект включает реализацию сервера и клиента на Java и C++ с использованием технологии CORBA для распределенного взаимодействия.
 
 ## Запуск через Docker Compose
@@ -16,6 +22,15 @@
 ```bash
 docker-compose up --build
 ```
+
+**Примечание:** Если при сборке возникает ошибка "failed to execute bake: read |0: file already closed", используйте:
+
+```bash
+DOCKER_BUILDKIT=0 docker-compose build
+DOCKER_BUILDKIT=0 docker-compose up
+```
+
+Это отключает BuildKit и использует классический Docker builder, что решает проблему с bake в Docker Compose v2.
 
 ### Запуск отдельных компонентов
 

@@ -87,8 +87,19 @@ public class LibraryClient {
                     String response = processCommand(input);
                     // Use System.err to avoid feedback into stdin in Docker environments
                     System.err.println("Server: " + response);
+                } catch (org.omg.CORBA.TRANSIENT e) {
+                    System.err.println("Server: ERROR|CORBA Exception: TRANSIENT - Connection failed. Server may be unreachable or not running.");
+                    System.err.println("Details: " + e.getMessage());
+                } catch (org.omg.CORBA.COMM_FAILURE e) {
+                    System.err.println("Server: ERROR|CORBA Exception: COMM_FAILURE - Communication failure with server.");
+                    System.err.println("Details: " + e.getMessage());
                 } catch (Exception e) {
-                    System.err.println("Error: " + e.getMessage());
+                    String errorMsg = e.getMessage();
+                    if (errorMsg != null && errorMsg.contains("TRANSIENT")) {
+                        System.err.println("Server: ERROR|CORBA Exception: TRANSIENT - " + errorMsg);
+                    } else {
+                        System.err.println("Server: ERROR|" + e.getClass().getSimpleName() + ": " + errorMsg);
+                    }
                     e.printStackTrace();
                 }
             }

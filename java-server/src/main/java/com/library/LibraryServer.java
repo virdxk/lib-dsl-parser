@@ -20,10 +20,10 @@ public class LibraryServer {
             // Инициализация ORB
             Properties props = new Properties();
             props.put("org.omg.CORBA.ORBInitialPort", "1050");
-            // Use container hostname or default to localhost for local development
+            
+            // Use container hostname for ORB endpoints (Docker resolves this to the container IP)
             String orbHost = System.getenv("ORB_HOST");
             if (orbHost == null || orbHost.isEmpty()) {
-                // In Docker, use 0.0.0.0 to listen on all interfaces
                 orbHost = System.getenv("HOSTNAME");
                 if (orbHost == null || orbHost.isEmpty()) {
                     orbHost = "localhost";
@@ -31,11 +31,21 @@ public class LibraryServer {
             }
             props.put("org.omg.CORBA.ORBInitialHost", orbHost);
             
+            // Configure ORB for Docker networking
+            // Important: Set system properties BEFORE ORB initialization to configure endpoints
+            // Java CORBA ORB will use these properties to determine listening interfaces
+            System.setProperty("com.sun.CORBA.ORBServerPort", "1050");
+            // Use the container hostname which Docker DNS resolves correctly
+            System.setProperty("com.sun.CORBA.ORBServerHost", orbHost);
+            
             ORB orb = ORB.init(args, props);
             
             // Получение root POA
             org.omg.CORBA.Object obj = orb.resolve_initial_references("RootPOA");
             POA rootpoa = POAHelper.narrow(obj);
+            
+            // Activate POA manager BEFORE creating object references
+            // This ensures the ORB is ready to accept connections
             rootpoa.the_POAManager().activate();
             
             // Создание серванта
