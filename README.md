@@ -207,6 +207,156 @@ exit
 cat commands.txt | docker-compose run --rm java-client java -jar app.jar
 ```
 
+## Подключение клиентов к серверам
+
+Проект поддерживает кросс-платформенное подключение: любой клиент может подключиться к любому серверу. Ниже описаны все возможные комбинации подключений.
+
+### 1. Java клиент → Java сервер
+
+**Способ 1: Использовать готовый сервис (рекомендуется)**
+
+```bash
+# Запустить сервер и клиент
+docker-compose up -d java-server java-client
+
+# Подключиться к клиенту
+docker exec -it library-java-client java -jar app.jar
+```
+
+**Способ 2: Запустить вручную**
+
+```bash
+# Запустить только сервер
+docker-compose up -d java-server
+
+# Запустить клиент с правильными переменными окружения
+docker run --rm -it \
+  --network lib-dsl-parser_library-network \
+  --name library-java-client \
+  -e SERVER_HOST=java-server \
+  -e IOR_FILE=/app/ior/LibraryService.ior \
+  -v lib-dsl-parser_ior-shared:/app/ior \
+  lib-dsl-parser-java-client:latest \
+  java -jar app.jar
+```
+
+### 2. Java клиент → C++ сервер
+
+**Способ 1: Использовать готовый сервис (рекомендуется)**
+
+```bash
+# Запустить сервер и клиент
+docker-compose up -d cpp-server java-client-cpp
+
+# Подключиться к клиенту
+docker exec -it library-java-client-cpp java -jar app.jar
+```
+
+**Способ 2: Запустить вручную**
+
+```bash
+# Запустить только C++ сервер
+docker-compose up -d cpp-server
+
+# Запустить Java клиент с подключением к C++ серверу
+docker run --rm -it \
+  --network lib-dsl-parser_library-network \
+  --name library-java-client-cpp \
+  -e SERVER_HOST=cpp-server \
+  -e IOR_FILE=/app/ior-cpp/LibraryService.ior \
+  -v lib-dsl-parser_ior-shared-cpp:/app/ior-cpp \
+  lib-dsl-parser-java-client:latest \
+  java -jar app.jar
+```
+
+### 3. C++ клиент → Java сервер
+
+**Способ 1: Использовать готовый сервис (рекомендуется)**
+
+```bash
+# Запустить сервер и клиент
+docker-compose up -d java-server cpp-client-java
+
+# Подключиться к клиенту
+docker exec -it library-cpp-client-java ./library_client
+```
+
+**Способ 2: Запустить вручную**
+
+```bash
+# Запустить только Java сервер
+docker-compose up -d java-server
+
+# Запустить C++ клиент с подключением к Java серверу
+docker run --rm -it \
+  --network lib-dsl-parser_library-network \
+  --name library-cpp-client-java \
+  -e SERVER_HOST=java-server \
+  -e IOR_FILE=/app/ior-java/LibraryService.ior \
+  -v lib-dsl-parser_ior-shared:/app/ior-java \
+  lib-dsl-parser-cpp-client:latest \
+  ./library_client
+```
+
+### 4. C++ клиент → C++ сервер
+
+**Способ 1: Использовать готовый сервис (рекомендуется)**
+
+```bash
+# Запустить сервер и клиент
+docker-compose up -d cpp-server cpp-client
+
+# Подключиться к клиенту
+docker exec -it library-cpp-client ./library_client
+```
+
+**Способ 2: Запустить вручную**
+
+```bash
+# Запустить только C++ сервер
+docker-compose up -d cpp-server
+
+# Запустить C++ клиент с подключением к C++ серверу
+docker run --rm -it \
+  --network lib-dsl-parser_library-network \
+  --name library-cpp-client \
+  -e SERVER_HOST=cpp-server \
+  -e IOR_FILE=/app/ior/LibraryService.ior \
+  -v lib-dsl-parser_ior-shared-cpp:/app/ior \
+  lib-dsl-parser-cpp-client:latest \
+  ./library_client
+```
+
+### Сводная таблица подключений
+
+| Клиент | Сервер | Контейнер клиента | Команда подключения |
+|--------|--------|-------------------|---------------------|
+| Java | Java | `library-java-client` | `docker exec -it library-java-client java -jar app.jar` |
+| Java | C++ | `library-java-client-cpp` | `docker exec -it library-java-client-cpp java -jar app.jar` |
+| C++ | Java | `library-cpp-client-java` | `docker exec -it library-cpp-client-java ./library_client` |
+| C++ | C++ | `library-cpp-client` | `docker exec -it library-cpp-client ./library_client` |
+
+### Важные замечания
+
+1. **Порядок запуска**: Сначала запустите сервер, затем клиент. Серверу нужно время для создания IOR файла.
+
+2. **Проверка статуса сервера**: Убедитесь, что сервер запущен и создал IOR файл:
+   ```bash
+   # Для Java сервера
+   docker exec library-java-server ls -la /app/ior/
+   
+   # Для C++ сервера
+   docker exec library-cpp-server ls -la /app/ior/
+   ```
+
+3. **Переменные окружения**:
+   - `SERVER_HOST` - хост сервера (обычно имя контейнера: `java-server` или `cpp-server`)
+   - `IOR_FILE` - путь к файлу IOR (должен соответствовать тому, где сервер создает файл)
+
+4. **Тома Docker**: Каждый сервер использует свой том для IOR файла:
+   - Java сервер: `ior-shared` → `/app/ior/`
+   - C++ сервер: `ior-shared-cpp` → `/app/ior/`
+
 ## Структура проекта
 
 ```

@@ -56,19 +56,57 @@ services:
       - cpp-server
     environment:
       - SERVER_HOST=cpp-server
+      - IOR_FILE=/app/ior/LibraryService.ior
     networks:
       - library-network
     volumes:
       - ior-shared-cpp:/app/ior
+      - ior-shared:/app/ior-java
     stdin_open: true
     tty: true
     command: ./library_client
+
+  cpp-client-java:
+    build:
+      context: .
+      dockerfile: ./cpp-client/Dockerfile
+    container_name: library-cpp-client-java
+    depends_on:
+      - java-server
+    environment:
+      - SERVER_HOST=java-server
+      - IOR_FILE=/app/ior-java/LibraryService.ior
+    networks:
+      - library-network
+    volumes:
+      - ior-shared:/app/ior-java
+    stdin_open: true
+    tty: true
+    command: ./library_client
+
+  java-client-cpp:
+    build:
+      context: .
+      dockerfile: ./java-client/Dockerfile
+    container_name: library-java-client-cpp
+    depends_on:
+      - cpp-server
+    environment:
+      - SERVER_HOST=cpp-server
+      - IOR_FILE=/app/ior-cpp/LibraryService.ior
+    networks:
+      - library-network
+    volumes:
+      - ior-shared-cpp:/app/ior-cpp
+    stdin_open: true
+    tty: true
+    command: java -jar app.jar
 
 volumes:
   ior-shared:
   ior-shared-cpp:
 
+
 networks:
   library-network:
     driver: bridge
-

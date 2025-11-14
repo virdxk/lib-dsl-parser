@@ -30,11 +30,16 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y \
     libstdc++6 \
     libomniorb4-2 \
+    bash \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app/cpp-server/build/library_server .
 
+# Copy start script
+COPY start.sh /app/start.sh
+RUN chmod +x /app/start.sh
+
 EXPOSE 8888
 
-CMD ["./library_server"]
+CMD ["/app/start.sh"]
 

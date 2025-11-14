@@ -16,7 +16,11 @@ WORKDIR /app
 
 COPY --from=build /app/target/library-server-1.0.jar app.jar
 
+# Copy start script
+COPY start.sh /app/start.sh
+RUN chmod +x /app/start.sh
+
 EXPOSE 8888
 
-CMD ["java", "-jar", "app.jar"]
+CMD ["/app/start.sh"]
 

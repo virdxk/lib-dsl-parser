@@ -5,6 +5,7 @@
 #include <vector>
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <omniORB4/CORBA.h>
 #include <omniORB4/omniORB.h>
 #include "Library.hh"
@@ -177,10 +178,30 @@ int main(int argc, char** argv) {
         // Инициализация ORB
         CORBA::ORB_var orb = CORBA::ORB_init(argc, argv);
         
+        // Определение пути к IOR файлу из переменной окружения или по умолчанию
+        const char* iorFileEnv = std::getenv("IOR_FILE");
+        std::string iorFilePath;
+        if (iorFileEnv != nullptr && strlen(iorFileEnv) > 0) {
+            iorFilePath = iorFileEnv;
+        } else {
+            // По умолчанию используем C++ сервер, но также проверяем Java сервер
+            iorFilePath = "/app/ior/LibraryService.ior";
+        }
+        
         // Чтение IOR из файла
-        std::string ior = readIOR("/app/ior/LibraryService.ior");
+        std::string ior = readIOR(iorFilePath);
         if (ior.empty()) {
-            std::cerr << "Error: Could not read IOR from /app/ior/LibraryService.ior" << std::endl;
+            // Если не найден в основном месте, пробуем Java сервер
+            if (iorFilePath == "/app/ior/LibraryService.ior") {
+                ior = readIOR("/app/ior-java/LibraryService.ior");
+                if (!ior.empty()) {
+                    std::cout << "Connected to Java server" << std::endl;
+                }
+            }
+        }
+        
+        if (ior.empty()) {
+            std::cerr << "Error: Could not read IOR from " << iorFilePath << std::endl;
             std::cerr << "Make sure the server is running and IOR file exists" << std::endl;
             return 1;
     }

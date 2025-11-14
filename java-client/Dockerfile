@@ -16,5 +16,9 @@ WORKDIR /app
 
 COPY --from=build /app/target/library-client-1.0.jar app.jar
 
-CMD ["java", "-jar", "app.jar"]
+# Copy start script
+COPY start.sh /app/start.sh
+RUN chmod +x /app/start.sh
+
+CMD ["/app/start.sh"]
 
