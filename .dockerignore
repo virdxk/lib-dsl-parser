@@ -1,0 +1,22 @@
+# Build directories
+**/build/
+cpp-client/build/
+cpp-server/build/
+java-client/target/
+java-server/target/
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+*.md
+
+# IDE
+.idea/
+.vs/
+
+# Other
+*.ior
+*.pdf
+

@@ -1,13 +1,16 @@
-FROM maven:3.9-eclipse-temurin-11 AS build
+FROM maven:3.9-eclipse-temurin-8 AS build
 
 WORKDIR /app
 
-COPY pom.xml .
-COPY src ./src
+# Copy source files and IDL directory
+COPY java-server/pom.xml .
+COPY java-server/src ./src
+COPY idl ./idl
 
-RUN mvn clean package -DskipTests
+# Override idl.dir property to point to /app/idl instead of ../idl
+RUN mvn clean package -DskipTests -Didl.dir=/app/idl
 
-FROM eclipse-temurin:11-jre
+FROM eclipse-temurin:8-jre
 
 WORKDIR /app
 

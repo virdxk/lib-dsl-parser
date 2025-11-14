@@ -1,8 +1,8 @@
 services:
   java-server:
     build:
-      context: ./java-server
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./java-server/Dockerfile
     container_name: library-java-server
     ports:
       - "8888:8888"
@@ -12,8 +12,8 @@ services:
 
   cpp-server:
     build:
-      context: ./cpp-server
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./cpp-server/Dockerfile
     container_name: library-cpp-server
     ports:
       - "8889:8888"
@@ -23,8 +23,8 @@ services:
 
   java-client:
     build:
-      context: ./java-client
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./java-client/Dockerfile
     container_name: library-java-client
     depends_on:
       - java-server
@@ -38,8 +38,8 @@ services:
 
   cpp-client:
     build:
-      context: ./cpp-client
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./cpp-client/Dockerfile
     container_name: library-cpp-client
     depends_on:
       - cpp-server
