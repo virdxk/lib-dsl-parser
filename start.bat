@@ -2,7 +2,7 @@
 REM Скрипт для запуска сервисов через Docker Compose
 REM Использование: .\start.bat [java-server|cpp-server|java-client|cpp-client]
 
-setlocal
+setlocal enabledelayedexpansion
 
 if "%1"=="" (
     echo Usage: .\start.bat [java-server^|cpp-server^|java-client^|cpp-client]
@@ -12,15 +12,17 @@ if "%1"=="" (
 set SERVICE=%1
 
 REM Проверяем, установлен ли Docker
-where docker >nul 2>&1
-if %errorlevel% neq 0 (
+docker --version >nul 2>&1
+set DOCKER_ERROR=!errorlevel!
+if !DOCKER_ERROR! neq 0 (
     echo ERROR: Docker is not installed or not in PATH
+    echo Please make sure Docker Desktop is installed and running.
     exit /b 1
 )
 
 REM Проверяем, установлен ли Docker Compose
 docker compose version >nul 2>&1
-if %errorlevel% neq 0 (
+if !errorlevel! neq 0 (
     echo ERROR: Docker Compose is not installed or not available
     exit /b 1
 )

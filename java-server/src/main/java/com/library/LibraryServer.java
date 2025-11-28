@@ -64,7 +64,7 @@ public class LibraryServer {
             // Сохранение IOR в файл
             String iorFile = System.getenv("IOR_FILE");
             if (iorFile == null || iorFile.isEmpty()) {
-                iorFile = "LibraryService.ior";
+                iorFile = "../ior/LibraryService.ior";
             }
             try {
                 // Создать директорию, если она не существует

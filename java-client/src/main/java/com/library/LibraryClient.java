@@ -32,7 +32,7 @@ public class LibraryClient {
             orb = ORB.init(args, props);
             
             // Чтение IOR из файла
-            String iorFilePath = "../java-server/LibraryService.ior";
+            String iorFilePath = "../ior/LibraryService.ior";
             String iorFile;
 
             try {

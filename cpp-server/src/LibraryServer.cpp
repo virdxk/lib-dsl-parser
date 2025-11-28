@@ -35,7 +35,7 @@ int main(int argc, char** argv) {
         std::cout << "IOR: " << ior << std::endl;
         
         // Сохранение IOR в файл
-        std::ofstream iorFile("/app/ior/LibraryService.ior");
+        std::ofstream iorFile("../../ior/LibraryService.ior");
         if (iorFile.is_open()) {
             iorFile << ior << std::endl;
             iorFile.close();
