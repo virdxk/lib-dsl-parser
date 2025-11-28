@@ -29,7 +29,7 @@ public class LibraryClient {
             orb = ORB.init(args, props);
             
             // Чтение IOR из файла
-            String iorFile = System.getenv("IOR_FILE");
+            String iorFile = System.getenv("../java-server/LibraryService.ior");
             if (iorFile == null || iorFile.isEmpty()) {
                 iorFile = "LibraryService.ior";
             }
