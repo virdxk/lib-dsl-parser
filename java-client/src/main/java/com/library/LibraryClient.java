@@ -7,8 +7,11 @@ import org.omg.CORBA.ORBPackage.InvalidName;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import java.util.Scanner;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 public class LibraryClient {
     private static Library.LibraryService libraryService;
@@ -29,13 +32,23 @@ public class LibraryClient {
             orb = ORB.init(args, props);
             
             // Чтение IOR из файла
-            String iorFile = System.getenv("../java-server/LibraryService.ior");
+            String iorFilePath = "../java-server/LibraryService.ior";
+            String iorFile;
+
+            try {
+                byte[] bytes = Files.readAllBytes(Paths.get(iorFilePath));
+                iorFile = new String(bytes, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                System.err.println("Error reading ior file: " + e.getMessage());
+                iorFile = null;
+            }
+
             if (iorFile == null || iorFile.isEmpty()) {
-                System.err.println("Error: ior file is empty or does not exist");
+                System.err.println("Error: ior file is empty or does not exist, iorFilePath=" + iorFilePath);
             }
             
             // Wait for IOR file to be created (server needs time to start)
-            String ior = waitForIOR(iorFile, 30); // Wait up to 30 seconds
+            String ior = waitForIOR(iorFilePath, 10); // Wait up to 30 seconds
             if (ior == null) {
                 System.err.println("Error: Could not read IOR from " + iorFile);
                 System.err.println("Make sure the server is running and IOR file exists");
