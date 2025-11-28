@@ -31,7 +31,7 @@ public class LibraryClient {
             // Чтение IOR из файла
             String iorFile = System.getenv("../java-server/LibraryService.ior");
             if (iorFile == null || iorFile.isEmpty()) {
-                iorFile = "LibraryService.ior";
+                System.err.println("Error: ior file is empty or does not exist");
             }
             
             // Wait for IOR file to be created (server needs time to start)
