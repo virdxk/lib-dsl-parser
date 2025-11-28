@@ -177,18 +177,9 @@ int main(int argc, char** argv) {
     try {
         // Инициализация ORB
         CORBA::ORB_var orb = CORBA::ORB_init(argc, argv);
-        
-        // Определение пути к IOR файлу из переменной окружения или по умолчанию
-        const char* iorFileEnv = std::getenv("IOR_FILE");
-        std::string iorFilePath;
-        if (iorFileEnv != nullptr && strlen(iorFileEnv) > 0) {
-            iorFilePath = iorFileEnv;
-        } else {
-            // По умолчанию используем C++ сервер, но также проверяем Java сервер
-            iorFilePath = "/app/ior/LibraryService.ior";
-        }
-        
+
         // Чтение IOR из файла
+        std::string iorFilePath = "../../ior/LibraryService.ior";
         std::string ior = readIOR(iorFilePath);
         if (ior.empty()) {
             // Если не найден в основном месте, пробуем Java сервер
